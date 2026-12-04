@@ -1174,6 +1174,7 @@
                 if (urlParams.get('c_runner')) dockerRunnerConfig.cRunnerUrl = urlParams.get('c_runner');
                 if (urlParams.get('py_runner')) dockerRunnerConfig.pythonRunnerUrl = urlParams.get('py_runner');
                 if (urlParams.get('java_runner')) dockerRunnerConfig.javaRunnerUrl = urlParams.get('java_runner');
+                if (urlParams.get('apps_script')) dockerRunnerConfig.appsScriptUrl = urlParams.get('apps_script');
                 if (urlParams.get('api_secret')) dockerRunnerConfig.apiSecret = urlParams.get('api_secret');
 
                 const dataParam = urlParams.get('data');
@@ -1181,7 +1182,14 @@
                     const parsed = safeDecompress(dataParam);
                     if (parsed && parsed.p) {
                         if (parsed.ci && parsed.ci.runners) {
-                            dockerRunnerConfig = { ...dockerRunnerConfig, ...parsed.ci.runners };
+                            const r = parsed.ci.runners;
+                            dockerRunnerConfig = {
+                                cRunnerUrl: r.cRunnerUrl || dockerRunnerConfig.cRunnerUrl || '',
+                                pythonRunnerUrl: r.pythonRunnerUrl || dockerRunnerConfig.pythonRunnerUrl || '',
+                                javaRunnerUrl: r.javaRunnerUrl || dockerRunnerConfig.javaRunnerUrl || '',
+                                appsScriptUrl: r.appsScriptUrl || dockerRunnerConfig.appsScriptUrl || '',
+                                apiSecret: r.apiSecret || dockerRunnerConfig.apiSecret || ''
+                            };
                         }
                         studentCourseData = {
                             code: (parsed.ci && parsed.ci.code) || "BCA41001",
@@ -1618,22 +1626,13 @@
             savedRecords = JSON.parse(localStorage.getItem(`hits_saved_${c.code}_${student.regNo}`) || '[]');
 
             // Live audit log to Google Sheet (LoginAudit tab)
-            if (dockerRunnerConfig.appsScriptUrl) {
-                try {
-                    fetch(dockerRunnerConfig.appsScriptUrl, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            action: 'logLogin',
-                            officialEmail: student.regNo + "@student.hindustanuniv.ac.in",
-                            regNo: student.regNo,
-                            studentName: student.name,
-                            deviceId: "DEV-BROWSER"
-                        })
-                    }).catch(() => {});
-                } catch(e) {}
-            }
+            syncToGoogleSheet({
+                action: 'logLogin',
+                officialEmail: student.regNo + "@student.hindustanuniv.ac.in",
+                regNo: student.regNo,
+                studentName: student.name,
+                deviceId: "DEV-BROWSER"
+            }).catch(() => {});
 
             document.getElementById('studentAuthModal').classList.add('hidden');
             document.getElementById('studentMainContent').classList.remove('hidden');
@@ -2226,9 +2225,41 @@
             currentPassed = true;
         }
 
-        function saveActiveRecord() {
+        async function syncToGoogleSheet(payload) {
+            const url = (dockerRunnerConfig.appsScriptUrl || "").trim();
+            if (!url) return { configured: false, synced: false };
+
+            // Use text/plain to avoid CORS OPTIONS preflight against Google Apps Script
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    const json = await res.json().catch(() => ({ status: 'success' }));
+                    return { configured: true, synced: json.status !== 'error', message: json.message };
+                }
+            } catch (err) {
+                // Fallback to opaque no-cors POST if browser blocks cross-origin redirect read
+                try {
+                    await fetch(url, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(payload)
+                    });
+                    return { configured: true, synced: true };
+                } catch (err2) {
+                    return { configured: true, synced: false, error: err2.message || err.message };
+                }
+            }
+            return { configured: true, synced: false };
+        }
+
+        async function saveActiveRecord() {
             if (!currentPassed) {
-                showToast("Please click 'Run Code' and get a PASSED evaluation before saving!");
+                showToast("Please click 'Run Code' and pass all tests before saving!");
                 return;
             }
 
@@ -2264,34 +2295,31 @@
             });
             localStorage.setItem('hits_lab_logs', JSON.stringify(logs));
 
-            // Live sync to Google Sheet (Submissions tab via Google Apps Script)
-            if (dockerRunnerConfig.appsScriptUrl) {
-                try {
-                    fetch(dockerRunnerConfig.appsScriptUrl, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            action: 'saveSubmission',
-                            officialEmail: student.regNo + "@student.hindustanuniv.ac.in",
-                            regNo: student.regNo,
-                            studentName: student.name,
-                            exerciseId: p.title,
-                            exerciseTitle: p.title,
-                            language: selectedLang,
-                            status: "PASSED",
-                            score: 100,
-                            deviceId: "DEV-BROWSER",
-                            sourceCode: document.getElementById('codeEditorArea').value
-                        })
-                    }).then(() => {
-                        console.log("Live submission synced to Google Sheet!");
-                    }).catch(err => console.warn("Google Sheet sync notice:", err));
-                } catch(e) {}
-            }
-
             renderStudentExerciseList();
-            showToast(`Program "${p.title}" saved to your lab record!`, "success");
+
+            // Live sync to Google Sheet (Submissions tab via Google Apps Script)
+            const sheetRes = await syncToGoogleSheet({
+                action: 'saveSubmission',
+                officialEmail: student.regNo + "@student.hindustanuniv.ac.in",
+                regNo: student.regNo,
+                studentName: student.name,
+                exerciseId: p.title,
+                exerciseTitle: p.title,
+                language: selectedLang,
+                status: "PASSED",
+                score: 100,
+                deviceId: "DEV-BROWSER",
+                sourceCode: document.getElementById('codeEditorArea').value,
+                assessmentType: "LAB"
+            });
+
+            if (sheetRes.configured && sheetRes.synced) {
+                showToast(`Program "${p.title}" saved to lab record & synced to Google Sheet!`, "success");
+            } else if (!sheetRes.configured) {
+                showToast(`Program "${p.title}" saved locally! (Configure Apps Script URL in Faculty Runners to sync to Google Sheet.)`, "info");
+            } else {
+                showToast(`Saved locally, but Google Sheet sync failed: ${sheetRes.message || sheetRes.error || 'Check Apps Script URL'}`, "error");
+            }
         }
 
         function generateProcedureFromCode(code, lang) {
