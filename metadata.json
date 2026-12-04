@@ -1,0 +1,6 @@
+{
+  "name": "Hindustan University - Lab Record Portal & Multi-Compiler",
+  "description": "Faculty administration and student multi-language compiler portal with lab record PDF generation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
