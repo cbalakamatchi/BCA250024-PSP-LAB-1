@@ -72,6 +72,9 @@
         .badge-blue { background: #dbeafe; color: #1e40af; }
         .badge-green { background: #d1fae5; color: #065f46; }
         .badge-gray { background: #f1f5f9; color: #475569; }
+        .badge-amber { background: #fef3c7; color: #92400e; }
+        .badge-red { background: #fee2e2; color: #991b1b; }
+        .badge-purple { background: #ede9fe; color: #5b21b6; }
 
         .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 15px; }
         .modal-content { background: #fff; border-radius: 12px; max-width: 480px; width: 100%; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); }
@@ -263,16 +266,17 @@
                         <input type="text" id="manualTitle" placeholder="Program Title (e.g. Find largest of two numbers)">
                         <div class="grid grid-2 gap-2">
                             <select id="manualLang">
-                                <option value="c">C (GCC)</option>
-                                <option value="cpp">C++ (G++)</option>
-                                <option value="java">Java</option>
+                                <option value="c">C (GCC 13.2)</option>
                                 <option value="python">Python 3</option>
+                                <option value="cpp">C++ (G++ 13.2)</option>
+                                <option value="java">Java</option>
                                 <option value="sql">SQL (SQLite)</option>
                             </select>
-                            <input type="text" id="manualTarget" placeholder="Expected Target Output (optional)">
+                            <input type="text" id="manualSampleInput" placeholder="Sample Input (optional, e.g. 8 9)">
                         </div>
+                        <input type="text" id="manualTarget" placeholder="Public Expected Output (optional, e.g. 9)">
                         <button type="button" onclick="addSingleProgramManual()" class="btn btn-primary" style="font-size: 12px;">
-                            <i class="fa-solid fa-plus"></i> Add Program
+                            <i class="fa-solid fa-plus"></i> Add Program (Edit to add more Public/Private test cases)
                         </button>
                     </div>
                 </div>
@@ -326,6 +330,74 @@
                 <div class="flex justify-between items-center" style="margin-top: 10px;">
                     <button type="button" onclick="closeAddCourseModal()" class="btn btn-secondary">Cancel</button>
                     <button type="button" onclick="saveNewCourse()" class="btn btn-primary"><i class="fa-solid fa-check"></i> Save Course</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EDIT PROGRAM & TEST CASES -->
+    <div id="editProgramModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 680px; max-height: 90vh; overflow-y: auto;">
+            <div class="flex justify-between items-center" style="margin-bottom: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                <div>
+                    <h3 style="font-size: 16px; font-weight: 700; color: #0f172a;">
+                        <i class="fa-solid fa-pen-to-square" style="color: var(--primary);"></i> Edit Program, Compiler &amp; Test Cases
+                    </h3>
+                    <p style="font-size: 11px; color: #64748b;">Students' programs must match all Public and Private test cases to pass.</p>
+                </div>
+                <button type="button" onclick="closeEditProgramModal()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b;">&times;</button>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <div>
+                    <label>Program Title / Problem Statement *</label>
+                    <textarea id="editProgramTitle" rows="2" style="resize: vertical;" placeholder="Enter full problem statement..."></textarea>
+                </div>
+
+                <div>
+                    <label>Target Compiler (Auto-selected in Student Workspace with Hint) *</label>
+                    <select id="editProgramLang">
+                        <option value="c">C (GCC 13.2)</option>
+                        <option value="python">Python 3 (3.11 / 3.15)</option>
+                        <option value="cpp">C++ (G++ 13.2)</option>
+                        <option value="java">Java (OpenJDK 22)</option>
+                        <option value="sql">SQL (SQLite 3.46)</option>
+                    </select>
+                </div>
+
+                <!-- Public Test Cases -->
+                <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px;">
+                    <div class="flex justify-between items-center" style="margin-bottom: 8px;">
+                        <div>
+                            <strong style="font-size: 12.5px; color: #166534;"><i class="fa-solid fa-eye"></i> Public Test Cases (Visible to Students)</strong>
+                            <p style="font-size: 10.5px; color: #15803d;">Displayed as sample input &amp; expected output in the student IDE.</p>
+                        </div>
+                        <button type="button" onclick="addTestCaseRow('public')" class="btn btn-success" style="font-size: 11px; padding: 5px 10px;">
+                            <i class="fa-solid fa-plus"></i> Add Public Case
+                        </button>
+                    </div>
+                    <div id="editPublicTestsList" class="flex flex-col gap-2"></div>
+                </div>
+
+                <!-- Private Test Cases -->
+                <div style="background: #fefce8; border: 1px solid #fde68a; border-radius: 8px; padding: 12px;">
+                    <div class="flex justify-between items-center" style="margin-bottom: 8px;">
+                        <div>
+                            <strong style="font-size: 12.5px; color: #92400e;"><i class="fa-solid fa-lock"></i> Private Test Cases (Hidden from Students)</strong>
+                            <p style="font-size: 10.5px; color: #b45309;">Hidden inputs/outputs checked automatically when students run code.</p>
+                        </div>
+                        <button type="button" onclick="addTestCaseRow('private')" class="btn btn-primary" style="background: #d97706; font-size: 11px; padding: 5px 10px;">
+                            <i class="fa-solid fa-plus"></i> Add Private Case
+                        </button>
+                    </div>
+                    <div id="editPrivateTestsList" class="flex flex-col gap-2"></div>
+                </div>
+
+                <div class="flex justify-between items-center" style="margin-top: 8px; border-top: 1px solid var(--border-color); padding-top: 12px;">
+                    <button type="button" onclick="closeEditProgramModal()" class="btn btn-secondary">Cancel</button>
+                    <button type="button" onclick="saveEditedProgram()" class="btn btn-primary">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Program &amp; Test Cases
+                    </button>
                 </div>
             </div>
         </div>
@@ -460,9 +532,6 @@
                     <p style="font-size: 12px; color: #64748b;" id="stStudentIdentity">Logged in as: Student</p>
                 </div>
                 <div class="flex gap-2">
-                    <button type="button" onclick="openDockerRunnerModal()" class="btn btn-secondary" style="font-size: 12px; padding: 9px 14px;">
-                        <i class="fa-brands fa-docker" style="color: #38bdf8;"></i> Cloud Runners
-                    </button>
                     <button id="headerBackToAdminBtn" type="button" onclick="returnToAdmin()" class="btn btn-secondary hidden" style="font-size: 12px; padding: 9px 14px;">
                         <i class="fa-solid fa-arrow-left"></i> Faculty Admin
                     </button>
@@ -511,6 +580,10 @@
                         <span style="font-size: 10.5px; opacity: 0.8;"><i class="fa-solid fa-lock"></i> Strict Mode: Typing Required &bull; Paste Disabled</span>
                     </div>
 
+                    <div id="compilerHintBar" style="padding: 6px 14px; background: rgba(16,185,129,0.12); border-bottom: 1px solid rgba(16,185,129,0.25); font-size: 11px; color: #a7f3d0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+                        <span><i class="fa-solid fa-lightbulb" style="color: #fbbf24;"></i> <strong id="compilerHintTitle">Working Compiler: C (GCC 13.2)</strong> — <span id="compilerHintText">Use #include &lt;stdio.h&gt;, int main(), scanf()/printf().</span></span>
+                    </div>
+
                     <div style="position: relative;">
                         <textarea id="codeEditorArea" class="ide-editor-textarea" spellcheck="false" placeholder="// Type code from scratch..."></textarea>
                     </div>
@@ -518,6 +591,17 @@
                     <div class="ide-statusbar">
                         <span id="ideStatusLeft"><i class="fa-solid fa-terminal"></i> Ready</span>
                         <span>UTF-8 &nbsp;|&nbsp; LF &nbsp;|&nbsp; <span id="ideCursorPos">Ln 1, Col 1</span></span>
+                    </div>
+
+                    <div id="studentTestCasesPanel" class="hidden" style="padding: 10px 14px; background: rgba(15,23,42,0.45); border-top: 1px solid rgba(255,255,255,0.08);">
+                        <div class="flex justify-between items-center" style="margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                            <span style="font-size: 11px; font-weight: 700; color: #e2e8f0; letter-spacing: 0.3px;">
+                                <i class="fa-solid fa-flask-vial" style="color: #38bdf8;"></i> TEST CASES (ALL PUBLIC &amp; PRIVATE CASES MUST PASS)
+                            </span>
+                            <span id="testCaseSummaryBadge" class="badge badge-gray" style="font-size: 10px;">Pending Execution</span>
+                        </div>
+                        <div id="publicTestCasesView" class="flex flex-col gap-2"></div>
+                        <div id="privateTestCasesView" class="flex flex-col gap-1" style="margin-top: 8px;"></div>
                     </div>
 
                     <div style="padding: 10px 14px; background: rgba(0,0,0,0.15); border-top: 1px solid rgba(255,255,255,0.06);">
@@ -710,11 +794,41 @@
 
         // ==================== LANGUAGE ENVIRONMENT CONFIGS ====================
         const IDE_ENVIRONMENTS = {
-            c: { themeClass: "theme-c", fileName: "main.c", icon: "fa-solid fa-file-lines", badge: "GCC 13.2", placeholder: "// Type C program from scratch...\n", stdinNote: "Standard Input (stdin for scanf / fgets):" },
-            cpp: { themeClass: "theme-cpp", fileName: "main.cpp", icon: "fa-solid fa-file-code", badge: "G++ 13.2", placeholder: "// Type C++ program from scratch...\n", stdinNote: "Standard Input (stdin for cin / getline):" },
-            java: { themeClass: "theme-java", fileName: "Main.java", icon: "fa-brands fa-java", badge: "OpenJDK 22", placeholder: "// Type Java code from scratch (any class name works)...\n", stdinNote: "Standard Input (stdin for Scanner / BufferedReader):" },
-            python: { themeClass: "theme-python", fileName: "main.py", icon: "fa-brands fa-python", badge: "Python 3.15", placeholder: "# Type Python code from scratch...\n", stdinNote: "Standard Input (stdin for input()):" },
-            sql: { themeClass: "theme-sql", fileName: "query.sql", icon: "fa-solid fa-database", badge: "SQLite 3.46", placeholder: "-- Type SQL queries from scratch (use single quotes 'text' for strings)...\n", stdinNote: "SQL Query Parameters (optional):" }
+            c: {
+                themeClass: "theme-c", fileName: "main.c", icon: "fa-solid fa-file-lines", badge: "GCC 13.2",
+                label: "C (GCC 13.2 Compiler)",
+                hint: "Write #include <stdio.h> and int main() { ... return 0; }. Read inputs with scanf() and print ONLY the expected result with printf().",
+                placeholder: "// Type C program from scratch...\n",
+                stdinNote: "Standard Input (stdin for scanf / fgets):"
+            },
+            cpp: {
+                themeClass: "theme-cpp", fileName: "main.cpp", icon: "fa-solid fa-file-code", badge: "G++ 13.2",
+                label: "C++ (G++ 13.2 Compiler)",
+                hint: "Write #include <iostream> with int main(). Read inputs via cin and print ONLY the expected result via cout.",
+                placeholder: "// Type C++ program from scratch...\n",
+                stdinNote: "Standard Input (stdin for cin / getline):"
+            },
+            java: {
+                themeClass: "theme-java", fileName: "Main.java", icon: "fa-brands fa-java", badge: "OpenJDK 22",
+                label: "Java (OpenJDK 22 Compiler)",
+                hint: "Define class Main with public static void main(String[] args). Use Scanner(System.in) and System.out.println().",
+                placeholder: "// Type Java code from scratch (any class name works)...\n",
+                stdinNote: "Standard Input (stdin for Scanner / BufferedReader):"
+            },
+            python: {
+                themeClass: "theme-python", fileName: "main.py", icon: "fa-brands fa-python", badge: "Python 3",
+                label: "Python 3 Interpreter",
+                hint: "Use input() (or input().split() for space-separated values) and print() ONLY the expected result — no main() needed.",
+                placeholder: "# Type Python code from scratch...\n",
+                stdinNote: "Standard Input (stdin for input()):"
+            },
+            sql: {
+                themeClass: "theme-sql", fileName: "query.sql", icon: "fa-solid fa-database", badge: "SQLite 3.46",
+                label: "SQL (SQLite 3.46 Engine)",
+                hint: "Write CREATE TABLE / INSERT / SELECT queries ending with semicolons (;). Use single quotes 'text' for strings.",
+                placeholder: "-- Type SQL queries from scratch (use single quotes 'text' for strings)...\n",
+                stdinNote: "SQL Query Parameters (optional):"
+            }
         };
 
         // Verified CORS-enabled Wandbox compilers
@@ -726,7 +840,7 @@
             sql: { compiler: 'sqlite-3.46.1', options: '' }
         };
 
-        function applyLanguageInterface(lang) {
+        function applyLanguageInterface(lang, assignedLang) {
             const env = IDE_ENVIRONMENTS[lang] || IDE_ENVIRONMENTS.c;
             const container = document.getElementById("ideContainer");
             container.className = "ide-workspace " + env.themeClass;
@@ -736,6 +850,25 @@
             document.getElementById("codeEditorArea").placeholder = env.placeholder;
             document.getElementById("stdinLabel").innerHTML = `<i class="fa-solid fa-keyboard"></i> ${env.stdinNote}`;
             document.getElementById("ideStatusLeft").innerHTML = `<i class="fa-solid fa-code"></i> ${lang.toUpperCase()} Mode Active`;
+
+            // Update Compiler Hint Bar
+            const hintBar = document.getElementById("compilerHintBar");
+            const hintTitle = document.getElementById("compilerHintTitle");
+            const hintText = document.getElementById("compilerHintText");
+            const targetLang = assignedLang || lang;
+            if (targetLang && targetLang !== lang) {
+                const targetEnv = IDE_ENVIRONMENTS[targetLang] || IDE_ENVIRONMENTS.c;
+                hintBar.style.background = "rgba(245,158,11,0.16)";
+                hintBar.style.borderColor = "rgba(245,158,11,0.35)";
+                hintBar.style.color = "#fde68a";
+                hintTitle.textContent = `Working in: ${env.label} (Faculty assigned: ${targetEnv.label})`;
+            } else {
+                hintBar.style.background = "rgba(16,185,129,0.12)";
+                hintBar.style.borderColor = "rgba(16,185,129,0.25)";
+                hintBar.style.color = "#a7f3d0";
+                hintTitle.textContent = `Working Compiler: ${env.label}`;
+            }
+            hintText.textContent = env.hint;
         }
 
         document.getElementById("codeEditorArea").addEventListener("keyup", updateCursorPos);
@@ -834,12 +967,77 @@
             semester: "SEMESTER – II",
             academicYear: calculateCurrentAcademicYear(),
             programs: [
-                { title: "Read two numbers and find largest using if-else", lang: "c", code: "", sampleInput: "8 9", expectedOutput: "9" },
-                { title: "Read an integer and check Even or Odd", lang: "c", code: "", sampleInput: "42", expectedOutput: "Even" },
-                { title: "Calculate Factorial of a Number in Python", lang: "python", code: "", sampleInput: "5", expectedOutput: "120" },
-                { title: "Filter and Sum Even Numbers in Python", lang: "python", code: "", sampleInput: "1 2 3 4 5 6", expectedOutput: "12" }
+                {
+                    title: "Read two numbers and find largest using if-else",
+                    lang: "c",
+                    code: "",
+                    sampleInput: "8 9",
+                    expectedOutput: "9",
+                    publicTests: [
+                        { input: "8 9", output: "9" },
+                        { input: "25 12", output: "25" }
+                    ],
+                    privateTests: [
+                        { input: "100 45", output: "100" },
+                        { input: "-5 -2", output: "-2" }
+                    ]
+                },
+                {
+                    title: "Read an integer and check Even or Odd",
+                    lang: "c",
+                    code: "",
+                    sampleInput: "42",
+                    expectedOutput: "Even",
+                    publicTests: [
+                        { input: "42", output: "Even" },
+                        { input: "7", output: "Odd" }
+                    ],
+                    privateTests: [
+                        { input: "0", output: "Even" },
+                        { input: "99", output: "Odd" }
+                    ]
+                },
+                {
+                    title: "Calculate Factorial of a Number in Python",
+                    lang: "python",
+                    code: "",
+                    sampleInput: "5",
+                    expectedOutput: "120",
+                    publicTests: [
+                        { input: "5", output: "120" },
+                        { input: "0", output: "1" }
+                    ],
+                    privateTests: [
+                        { input: "6", output: "720" },
+                        { input: "4", output: "24" }
+                    ]
+                },
+                {
+                    title: "Filter and Sum Even Numbers in Python",
+                    lang: "python",
+                    code: "",
+                    sampleInput: "1 2 3 4 5 6",
+                    expectedOutput: "12",
+                    publicTests: [
+                        { input: "1 2 3 4 5 6", output: "12" }
+                    ],
+                    privateTests: [
+                        { input: "10 15 20 25", output: "30" },
+                        { input: "1 3 5 7", output: "0" }
+                    ]
+                }
             ]
         };
+
+        function normalizeProgramTests(p) {
+            if (!p) return { publicTests: [], privateTests: [] };
+            let publicTests = Array.isArray(p.publicTests) ? p.publicTests : [];
+            if (!Array.isArray(p.publicTests) && ((p.sampleInput || "").trim() || (p.expectedOutput || "").trim())) {
+                publicTests = [{ input: p.sampleInput || "", output: p.expectedOutput || "" }];
+            }
+            const privateTests = Array.isArray(p.privateTests) ? p.privateTests : [];
+            return { publicTests, privateTests };
+        }
 
         let dockerRunnerConfig = JSON.parse(localStorage.getItem('hits_docker_runners') || 'null') || {
             cRunnerUrl: '',
@@ -1152,7 +1350,15 @@
                 else if (/\b(java|class |jvm)\b/i.test(line)) detectedLang = "java";
                 else if (/\b(c\+\+|cpp)\b/i.test(line)) detectedLang = "cpp";
 
-                c.programs.push({ title: line, lang: detectedLang, code: "", sampleInput: "", expectedOutput: "" });
+                c.programs.push({
+                    title: line,
+                    lang: detectedLang,
+                    code: "",
+                    sampleInput: "",
+                    expectedOutput: "",
+                    publicTests: [],
+                    privateTests: []
+                });
                 count++;
             });
             persistCourses();
@@ -1163,16 +1369,27 @@
         function addSingleProgramManual() {
             const title = document.getElementById('manualTitle').value.trim();
             const lang = document.getElementById('manualLang').value;
+            const sampleInput = document.getElementById('manualSampleInput').value.trim();
             const target = document.getElementById('manualTarget').value.trim();
             if (!title) { showToast("Please enter Program Title!"); return; }
 
+            const publicTests = (sampleInput || target) ? [{ input: sampleInput, output: target }] : [];
             const c = getActiveCourse();
-            c.programs.push({ title, lang, code: "", sampleInput: "", expectedOutput: target });
+            c.programs.push({
+                title,
+                lang,
+                code: "",
+                sampleInput,
+                expectedOutput: target,
+                publicTests,
+                privateTests: []
+            });
             persistCourses();
             document.getElementById('manualTitle').value = "";
+            document.getElementById('manualSampleInput').value = "";
             document.getElementById('manualTarget').value = "";
             renderAdminProgramList();
-            showToast("Program added.", "success");
+            showToast("Program added. Click Edit on it to add more Public/Private test cases.", "success");
         }
 
         function renderAdminProgramList() {
@@ -1187,15 +1404,134 @@
             }
 
             c.programs.forEach((p, idx) => {
+                const tests = normalizeProgramTests(p);
+                const pubCount = tests.publicTests.length;
+                const privCount = tests.privateTests.length;
                 container.innerHTML += `
-                    <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center;">
-                        <div>
-                            <span style="font-weight: 600; font-size: 13px;">${idx + 1}. ${escapeHtml(p.title)}</span>
-                            <span class="badge badge-gray" style="margin-left: 6px;">${escapeHtml(p.lang.toUpperCase())}</span>
+                    <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="font-weight: 600; font-size: 13px; color: #0f172a; margin-bottom: 4px;">${idx + 1}. ${escapeHtml(p.title)}</div>
+                            <div class="flex gap-2 items-center" style="flex-wrap: wrap;">
+                                <span class="badge badge-blue">${escapeHtml((p.lang || 'c').toUpperCase())}</span>
+                                <span class="badge badge-green" style="font-size: 10px;"><i class="fa-solid fa-eye"></i> ${pubCount} Public</span>
+                                <span class="badge badge-amber" style="font-size: 10px;"><i class="fa-solid fa-lock"></i> ${privCount} Private</span>
+                            </div>
                         </div>
-                        <button type="button" onclick="removeProgram(${idx})" class="btn btn-danger" style="padding: 2px 7px; font-size: 11px;"><i class="fa-solid fa-xmark"></i></button>
+                        <div class="flex gap-2" style="flex-shrink: 0;">
+                            <button type="button" onclick="openEditProgramModal(${idx})" class="btn btn-secondary" style="padding: 4px 9px; font-size: 11px;">
+                                <i class="fa-solid fa-pen-to-square"></i> Edit
+                            </button>
+                            <button type="button" onclick="removeProgram(${idx})" class="btn btn-danger" style="padding: 4px 8px; font-size: 11px;">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
                     </div>`;
             });
+        }
+
+        let editingProgramIdx = -1;
+
+        function openEditProgramModal(idx) {
+            const p = getActiveCourse().programs[idx];
+            if (!p) return;
+            editingProgramIdx = idx;
+
+            document.getElementById('editProgramTitle').value = p.title || "";
+            document.getElementById('editProgramLang').value = p.lang || "c";
+
+            const pubContainer = document.getElementById('editPublicTestsList');
+            const privContainer = document.getElementById('editPrivateTestsList');
+            pubContainer.innerHTML = "";
+            privContainer.innerHTML = "";
+
+            const tests = normalizeProgramTests(p);
+            if (tests.publicTests.length === 0) {
+                pubContainer.innerHTML = `<p class="empty-tc-hint" style="font-size:11px; color:#64748b;">No public test cases yet. Click "+ Add Public Case" to add sample I/O.</p>`;
+            } else {
+                tests.publicTests.forEach(tc => addTestCaseRow('public', tc.input, tc.output));
+            }
+
+            if (tests.privateTests.length === 0) {
+                privContainer.innerHTML = `<p class="empty-tc-hint" style="font-size:11px; color:#64748b;">No private test cases yet. Click "+ Add Private Case" to add hidden evaluation cases.</p>`;
+            } else {
+                tests.privateTests.forEach(tc => addTestCaseRow('private', tc.input, tc.output));
+            }
+
+            document.getElementById('editProgramModal').classList.remove('hidden');
+        }
+
+        function closeEditProgramModal() {
+            editingProgramIdx = -1;
+            document.getElementById('editProgramModal').classList.add('hidden');
+        }
+
+        function addTestCaseRow(type, inputVal = "", outputVal = "") {
+            const container = document.getElementById(type === 'public' ? 'editPublicTestsList' : 'editPrivateTestsList');
+            const emptyHint = container.querySelector('.empty-tc-hint');
+            if (emptyHint) emptyHint.remove();
+
+            const row = document.createElement('div');
+            row.className = 'tc-edit-row';
+            row.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: start; background: #fff; padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1;';
+            row.innerHTML = `
+                <div>
+                    <label style="font-size: 10px; color: #475569; margin-bottom: 2px;">${type === 'public' ? 'Sample Input (stdin)' : 'Hidden Input (stdin)'}</label>
+                    <textarea class="tc-input font-mono" rows="2" style="font-size: 11px; padding: 5px;" placeholder="e.g. 8 9">${escapeHtml(inputVal)}</textarea>
+                </div>
+                <div>
+                    <label style="font-size: 10px; color: #475569; margin-bottom: 2px;">Expected Output (stdout) *</label>
+                    <textarea class="tc-output font-mono" rows="2" style="font-size: 11px; padding: 5px;" placeholder="e.g. 9">${escapeHtml(outputVal)}</textarea>
+                </div>
+                <button type="button" onclick="this.parentElement.remove()" class="btn btn-danger" style="padding: 4px 7px; font-size: 11px; margin-top: 16px;" title="Remove test case">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+            `;
+            container.appendChild(row);
+        }
+
+        function collectTestCaseRows(containerId) {
+            const rows = document.querySelectorAll(`#${containerId} .tc-edit-row`);
+            const list = [];
+            rows.forEach(row => {
+                const inp = row.querySelector('.tc-input').value;
+                const out = row.querySelector('.tc-output').value;
+                if (out.trim() !== "" || inp.trim() !== "") {
+                    list.push({ input: inp.trim(), output: out.trim() });
+                }
+            });
+            return list;
+        }
+
+        function saveEditedProgram() {
+            if (editingProgramIdx < 0) return;
+            const title = document.getElementById('editProgramTitle').value.trim();
+            const lang = document.getElementById('editProgramLang').value;
+            if (!title) {
+                showToast("Program Title cannot be empty!");
+                return;
+            }
+
+            const publicTests = collectTestCaseRows('editPublicTestsList');
+            const privateTests = collectTestCaseRows('editPrivateTestsList');
+
+            const missingExpected = [...publicTests, ...privateTests].some(tc => !tc.output);
+            if (missingExpected) {
+                showToast("Every test case must have an Expected Output!");
+                return;
+            }
+
+            const p = getActiveCourse().programs[editingProgramIdx];
+            p.title = title;
+            p.lang = lang;
+            p.publicTests = publicTests;
+            p.privateTests = privateTests;
+            p.sampleInput = publicTests[0]?.input || "";
+            p.expectedOutput = publicTests[0]?.output || "";
+
+            persistCourses();
+            renderAdminProgramList();
+            closeEditProgramModal();
+            showToast("Program, compiler & test cases updated!", "success");
         }
 
         function removeProgram(idx) {
@@ -1342,14 +1678,93 @@
             loadActiveStudentExercise();
         }
 
+        function renderStudentTestCases(p, results = null) {
+            const panel = document.getElementById('studentTestCasesPanel');
+            const pubView = document.getElementById('publicTestCasesView');
+            const privView = document.getElementById('privateTestCasesView');
+            const summaryBadge = document.getElementById('testCaseSummaryBadge');
+
+            const tests = normalizeProgramTests(p);
+            const hasCases = tests.publicTests.length > 0 || tests.privateTests.length > 0;
+
+            if (!hasCases) {
+                panel.classList.add('hidden');
+                pubView.innerHTML = "";
+                privView.innerHTML = "";
+                return;
+            }
+
+            panel.classList.remove('hidden');
+
+            if (results) {
+                const total = results.pubResults.length + results.privResults.length;
+                const passed = results.pubResults.filter(r => r.passed).length + results.privResults.filter(r => r.passed).length;
+                summaryBadge.textContent = passed === total ? `ALL PASSED (${passed}/${total})` : `FAILED (${passed}/${total} PASSED)`;
+                summaryBadge.className = `badge ${passed === total ? 'badge-green' : 'badge-red'}`;
+            } else {
+                summaryBadge.textContent = `${tests.publicTests.length} Public · ${tests.privateTests.length} Private`;
+                summaryBadge.className = 'badge badge-gray';
+            }
+
+            pubView.innerHTML = tests.publicTests.map((tc, i) => {
+                const res = results && results.pubResults[i];
+                const badgeHtml = res
+                    ? `<span class="badge ${res.passed ? 'badge-green' : 'badge-red'}" style="font-size: 9.5px;">${res.passed ? 'PASSED' : 'FAILED'}</span>`
+                    : `<span class="badge badge-gray" style="font-size: 9.5px;">PUBLIC CASE #${i + 1}</span>`;
+                return `
+                    <div style="background: rgba(0,0,0,0.28); border: 1px solid ${res ? (res.passed ? '#10b981' : '#ef4444') : 'rgba(255,255,255,0.12)'}; border-radius: 6px; padding: 8px 10px; font-size: 11px;">
+                        <div class="flex justify-between items-center" style="margin-bottom: 5px;">
+                            <strong style="color: #93c5fd;">Public Test Case #${i + 1}</strong>
+                            ${badgeHtml}
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;" class="font-mono">
+                            <div>
+                                <div style="color: #94a3b8; font-size: 10px;">Sample Input:</div>
+                                <pre style="color: #f8fafc; background: rgba(0,0,0,0.35); padding: 4px 6px; border-radius: 4px; white-space: pre-wrap; margin-top: 2px;">${escapeHtml(tc.input || '(none)')}</pre>
+                            </div>
+                            <div>
+                                <div style="color: #94a3b8; font-size: 10px;">Expected Output:</div>
+                                <pre style="color: #34d399; background: rgba(0,0,0,0.35); padding: 4px 6px; border-radius: 4px; white-space: pre-wrap; margin-top: 2px;">${escapeHtml(tc.output)}</pre>
+                            </div>
+                        </div>
+                        ${res && !res.passed ? `
+                            <div class="font-mono" style="margin-top: 5px; color: #fca5a5; font-size: 10.5px;">
+                                Your Output: <code>${escapeHtml(res.actual || res.error || '(empty)')}</code>
+                            </div>` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            if (tests.privateTests.length > 0) {
+                privView.innerHTML = `
+                    <div style="background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.25); border-radius: 6px; padding: 7px 10px; font-size: 11px; color: #fde68a; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                        <span><i class="fa-solid fa-lock"></i> <strong>Private Hidden Test Cases (${tests.privateTests.length}):</strong></span>
+                        <div class="flex gap-2" style="flex-wrap: wrap;">
+                            ${tests.privateTests.map((_, i) => {
+                                const res = results && results.privResults[i];
+                                if (!res) return `<span class="badge badge-gray" style="font-size: 9.5px;">Case #${i + 1}: Pending</span>`;
+                                return `<span class="badge ${res.passed ? 'badge-green' : 'badge-red'}" style="font-size: 9.5px;">Case #${i + 1}: ${res.passed ? 'Passed' : 'Failed'}</span>`;
+                            }).join('')}
+                        </div>
+                    </div>`;
+            } else {
+                privView.innerHTML = "";
+            }
+        }
+
         function loadActiveStudentExercise() {
             const p = getActiveCourse().programs[activeIdx];
             if (!p) return;
 
-            document.getElementById('codeLangSelect').value = p.lang || 'c';
-            applyLanguageInterface(p.lang || 'c');
-            document.getElementById('stdinInputBox').value = p.sampleInput || "";
+            const assignedLang = p.lang || 'c';
+            document.getElementById('codeLangSelect').value = assignedLang;
+            applyLanguageInterface(assignedLang, assignedLang);
+
+            const tests = normalizeProgramTests(p);
+            const firstInput = tests.publicTests[0]?.input ?? p.sampleInput ?? "";
+            document.getElementById('stdinInputBox').value = firstInput;
             document.getElementById('ideProblemPrompt').textContent = `${activeIdx + 1}. ${p.title}`;
+            renderStudentTestCases(p, null);
 
             const saved = savedRecords.find(r => r.title === p.title);
             if (saved) {
@@ -1361,7 +1776,7 @@
                 lastOutput = saved.output;
             } else {
                 document.getElementById('codeEditorArea').value = "";
-                document.getElementById('terminalConsole').textContent = `Problem: ${p.title}\n\n1. Type your code above.\n2. If your code reads input, enter values in Standard Input.\n3. Click "Run Code".`;
+                document.getElementById('terminalConsole').textContent = `Problem: ${p.title}\nCompiler Auto-Selected: ${(IDE_ENVIRONMENTS[assignedLang]?.label || assignedLang)}\n\n1. Type your code in the editor above.\n2. Click "Run Code" to test against all Public & Private test cases.`;
                 document.getElementById('compilerStatusPill').textContent = "NOT EVALUATED";
                 document.getElementById('compilerStatusPill').style.color = "#94a3b8";
                 currentPassed = false;
@@ -1373,8 +1788,7 @@
         function switchProgramLang() {
             const sel = document.getElementById('codeLangSelect').value;
             const p = getActiveCourse().programs[activeIdx];
-            if (p) p.lang = sel;
-            applyLanguageInterface(sel);
+            applyLanguageInterface(sel, p ? p.lang : sel);
         }
 
         function clearEditor() {
@@ -1383,6 +1797,8 @@
             document.getElementById('compilerStatusPill').textContent = "NOT EVALUATED";
             document.getElementById('compilerStatusPill').style.color = "#94a3b8";
             currentPassed = false;
+            const p = getActiveCourse().programs[activeIdx];
+            if (p) renderStudentTestCases(p, null);
             updateCursorPos();
         }
 
@@ -1467,6 +1883,103 @@
             return { passed: true };
         }
 
+        function normalizeOutputForCompare(str) {
+            return String(str || "")
+                .replace(/\r\n/g, "\n")
+                .split("\n")
+                .map(line => line.trimEnd())
+                .join("\n")
+                .trim();
+        }
+
+        async function runCodeAgainstRunner(executableCode, lang, rawInput) {
+            const formattedStdin = (rawInput || "").trim()
+                ? (rawInput.endsWith('\n') ? rawInput : rawInput + '\n')
+                : '';
+
+            let renderUrl = "";
+            if ((lang === 'c' || lang === 'cpp') && dockerRunnerConfig.cRunnerUrl) {
+                renderUrl = dockerRunnerConfig.cRunnerUrl;
+            } else if (lang === 'python' && dockerRunnerConfig.pythonRunnerUrl) {
+                renderUrl = dockerRunnerConfig.pythonRunnerUrl;
+            } else if (lang === 'java' && dockerRunnerConfig.javaRunnerUrl) {
+                renderUrl = dockerRunnerConfig.javaRunnerUrl;
+            }
+
+            let data = null;
+            let networkErr = "";
+            let usedEngine = "Wandbox Engine";
+
+            if (renderUrl) {
+                try {
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (dockerRunnerConfig.apiSecret) {
+                        headers['x-api-key'] = dockerRunnerConfig.apiSecret;
+                    }
+
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 18000);
+
+                    const res = await fetch(renderUrl, {
+                        method: 'POST',
+                        headers,
+                        signal: controller.signal,
+                        body: JSON.stringify({
+                            code: executableCode,
+                            stdin: formattedStdin,
+                            language: (lang === 'cpp' || lang === 'c++') ? 'cpp' : lang,
+                            timeout: 5
+                        })
+                    });
+                    clearTimeout(timeoutId);
+
+                    if (res.ok) {
+                        const runnerData = await res.json();
+                        usedEngine = `Docker Runner (${renderUrl})`;
+                        data = {
+                            status: String(runnerData.exitCode ?? 0),
+                            compiler_error: runnerData.compileError || '',
+                            compiler_output: '',
+                            program_error: runnerData.stderr || '',
+                            program_output: runnerData.stdout || '',
+                            signal: runnerData.status === 'TIME_LIMIT_EXCEEDED' ? 'SIGTERM' : '',
+                            executionTimeMs: runnerData.executionTimeMs
+                        };
+                    }
+                } catch (err) {
+                    console.warn("Render runner unreachable, falling back to Wandbox:", err);
+                }
+            }
+
+            if (!data) {
+                const target = WANDBOX_COMPILERS[lang] || WANDBOX_COMPILERS.c;
+                usedEngine = `Wandbox (${target.compiler})`;
+                try {
+                    const res = await fetch('https://wandbox.org/api/compile.json', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            compiler: target.compiler,
+                            code: executableCode,
+                            options: target.options,
+                            stdin: formattedStdin
+                        })
+                    });
+
+                    if (!res.ok) {
+                        const errBody = await res.text().catch(() => "");
+                        networkErr = `Compiler API returned HTTP ${res.status} ${res.statusText}${errBody ? ': ' + errBody : ''}`;
+                    } else {
+                        data = await res.json();
+                    }
+                } catch (err) {
+                    networkErr = `Network / CORS error contacting compiler service: ${err.message || err}`;
+                }
+            }
+
+            return { data, networkErr, usedEngine };
+        }
+
         async function executeStudentCode() {
             const code = document.getElementById('codeEditorArea').value.trim();
             const p = getActiveCourse().programs[activeIdx] || { title: "Custom Program", lang: "c" };
@@ -1493,8 +2006,11 @@
                 return;
             }
 
-            // 2. Non-blocking Stdin Check (never uses window.prompt so it works in all browsers & iframes)
-            if (detectNeedsInput(code, lang) && !rawStdin.trim()) {
+            const tests = normalizeProgramTests(p);
+            const hasTestCases = tests.publicTests.length > 0 || tests.privateTests.length > 0;
+
+            // 2. Non-blocking Stdin Check (only when no test cases exist and program reads stdin)
+            if (!hasTestCases && detectNeedsInput(code, lang) && !rawStdin.trim()) {
                 stdinBox.style.borderColor = "#f59e0b";
                 stdinBox.focus();
                 consoleBox.textContent = `[WAITING FOR STDIN]:\nYour program reads user input (scanf / cin / Scanner / input).\nPlease enter your test input values in the "Standard Input" box above (e.g. ${p.sampleInput || '8 9'}), then click "Run Code".`;
@@ -1511,109 +2027,127 @@
             statusPill.textContent = "RUNNING";
             statusPill.style.color = "#60a5fa";
 
-            // Normalize top-level Java public class declaration so any class name runs cleanly
             let executableCode = code;
             if (lang === 'java') {
                 executableCode = code.replace(/^(\s*)public\s+(class\s+[A-Za-z_]\w*)/gm, '$1$2');
             }
 
-            const formattedStdin = rawStdin.trim()
-                ? (rawStdin.endsWith('\n') ? rawStdin : rawStdin + '\n')
-                : '';
+            // 3A. TEST CASE EVALUATION MODE (Public + Private Test Cases)
+            if (hasTestCases) {
+                const pubResults = [];
+                const privResults = [];
+                let compileFailedMsg = "";
+                let networkFailedMsg = "";
+                let usedEngine = "";
+                let firstPassedStdout = "";
 
-            // 1. Check if dedicated Render Docker runner is configured
-            let renderUrl = "";
-            let runnerEngineName = "";
-            if ((lang === 'c' || lang === 'cpp') && dockerRunnerConfig.cRunnerUrl) {
-                renderUrl = dockerRunnerConfig.cRunnerUrl;
-                runnerEngineName = `Render Docker C/C++ Runner (${renderUrl})`;
-            } else if (lang === 'python' && dockerRunnerConfig.pythonRunnerUrl) {
-                renderUrl = dockerRunnerConfig.pythonRunnerUrl;
-                runnerEngineName = `Render Docker Python 3 Runner (${renderUrl})`;
-            } else if (lang === 'java' && dockerRunnerConfig.javaRunnerUrl) {
-                renderUrl = dockerRunnerConfig.javaRunnerUrl;
-                runnerEngineName = `Render Docker Java 17 Runner (${renderUrl})`;
-            }
+                const allCases = [
+                    ...tests.publicTests.map((tc, i) => ({ type: 'public', index: i, tc })),
+                    ...tests.privateTests.map((tc, i) => ({ type: 'private', index: i, tc }))
+                ];
 
-            let data = null;
-            let networkErr = "";
-            let usedEngine = "Wandbox GCC/Interpreter";
+                for (let step = 0; step < allCases.length; step++) {
+                    const item = allCases[step];
+                    consoleBox.textContent = `Evaluating ${item.type === 'public' ? 'Public' : 'Private'} Test Case #${item.index + 1} (${step + 1}/${allCases.length})...`;
+                    const runRes = await runCodeAgainstRunner(executableCode, lang, item.tc.input);
+                    usedEngine = runRes.usedEngine;
 
-            if (renderUrl) {
-                consoleBox.textContent = `Connecting to ${runnerEngineName}...\n(Render free containers wake up in ~30s if idle)`;
-                try {
-                    const headers = { 'Content-Type': 'application/json' };
-                    if (dockerRunnerConfig.apiSecret) {
-                        headers['x-api-key'] = dockerRunnerConfig.apiSecret;
+                    if (runRes.networkErr || !runRes.data) {
+                        networkFailedMsg = runRes.networkErr || "Empty response from compiler API.";
+                        break;
                     }
 
-                    const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 18000);
+                    const d = runRes.data;
+                    const compilerErr = (d.compiler_error || "").trim();
+                    const compilerOut = (d.compiler_output || "").trim();
+                    const runtimeErr = (d.program_error || "").trim();
+                    const stdout = (d.program_output || "").trim();
+                    const exitStatus = String(d.status ?? "0");
+                    const signal = (d.signal || "").trim();
 
-                    const res = await fetch(renderUrl, {
-                        method: 'POST',
-                        headers,
-                        signal: controller.signal,
-                        body: JSON.stringify({
-                            code: executableCode,
-                            stdin: formattedStdin,
-                            language: (lang === 'cpp' || lang === 'c++') ? 'cpp' : lang,
-                            timeout: 5
-                        })
-                    });
-                    clearTimeout(timeoutId);
-
-                    if (res.ok) {
-                        const runnerData = await res.json();
-                        usedEngine = `Docker on Render (${renderUrl})`;
-                        // Map into unified data structure
-                        data = {
-                            status: String(runnerData.exitCode ?? 0),
-                            compiler_error: runnerData.compileError || '',
-                            compiler_output: '',
-                            program_error: runnerData.stderr || '',
-                            program_output: runnerData.stdout || '',
-                            signal: runnerData.status === 'TIME_LIMIT_EXCEEDED' ? 'SIGTERM' : '',
-                            executionTimeMs: runnerData.executionTimeMs
-                        };
-                    } else {
-                        const errText = await res.text().catch(() => "");
-                        console.warn("Render runner error, falling back to Wandbox:", res.status, errText);
-                        consoleBox.textContent = `⚠️ [RENDER RUNNER NOTICE]: Server returned HTTP ${res.status}. Falling back to secondary compiler...\n`;
+                    if (exitStatus !== "0" && !stdout && !runtimeErr && (compilerErr || compilerOut)) {
+                        compileFailedMsg = compilerErr || compilerOut;
+                        break;
                     }
-                } catch (err) {
-                    console.warn("Render runner unreachable or cold starting, falling back to Wandbox:", err);
-                    consoleBox.textContent = `⚠️ [RENDER NOTICE]: Dedicated runner is waking up (${err.name === 'AbortError' ? 'timeout' : err.message}). Falling back to secondary compiler...\n`;
+
+                    const actualNorm = normalizeOutputForCompare(stdout);
+                    const expectedNorm = normalizeOutputForCompare(item.tc.output);
+                    const hasSpecBug = /(^|[^%])%(?:d|i|u|f|lf|ld|c|s)\b/.test(stdout);
+
+                    const casePassed = (exitStatus === "0" && !runtimeErr && !signal && !hasSpecBug && actualNorm === expectedNorm);
+                    const errDesc = runtimeErr || signal || (hasSpecBug ? "Format specifier '%d/%s' bug detected" : (exitStatus !== "0" ? `Exit Code ${exitStatus}` : ""));
+
+                    if (casePassed && !firstPassedStdout) firstPassedStdout = stdout;
+
+                    const resultObj = {
+                        passed: casePassed,
+                        actual: stdout,
+                        expected: item.tc.output,
+                        error: errDesc
+                    };
+                    if (item.type === 'public') pubResults.push(resultObj);
+                    else privResults.push(resultObj);
                 }
-            }
 
-            // Fallback to Wandbox if Render was not used or failed
-            if (!data) {
-                const target = WANDBOX_COMPILERS[lang] || WANDBOX_COMPILERS.c;
-                usedEngine = `Wandbox Engine (${target.compiler})`;
+                runBtn.disabled = false;
+                runBtn.innerHTML = `<i class="fa-solid fa-play"></i> Run Code`;
 
-                try {
-                    const res = await fetch('https://wandbox.org/api/compile.json', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            compiler: target.compiler,
-                            code: executableCode,
-                            options: target.options,
-                            stdin: formattedStdin
-                        })
-                    });
-
-                    if (!res.ok) {
-                        const errBody = await res.text().catch(() => "");
-                        networkErr = `Compiler API returned HTTP ${res.status} ${res.statusText}${errBody ? ': ' + errBody : ''}`;
-                    } else {
-                        data = await res.json();
-                    }
-                } catch (err) {
-                    networkErr = `Network / CORS error contacting compiler service: ${err.message || err}`;
+                if (networkFailedMsg) {
+                    consoleBox.textContent = `[COMPILER SERVICE ERROR]:\n${networkFailedMsg}`;
+                    statusPill.textContent = "SERVICE ERROR";
+                    statusPill.style.color = "#f87171";
+                    currentPassed = false;
+                    return;
                 }
+
+                if (compileFailedMsg) {
+                    consoleBox.textContent = `[SYNTAX / COMPILER ERROR]:\n${compileFailedMsg}`;
+                    statusPill.textContent = "SYNTAX ERROR";
+                    statusPill.style.color = "#f87171";
+                    currentPassed = false;
+                    renderStudentTestCases(p, null);
+                    return;
+                }
+
+                renderStudentTestCases(p, { pubResults, privResults });
+
+                const totalCases = pubResults.length + privResults.length;
+                const passedCount = pubResults.filter(r => r.passed).length + privResults.filter(r => r.passed).length;
+
+                const lines = [`[ENGINE: ${usedEngine}]`, `Test Case Summary: ${passedCount} / ${totalCases} Passed\n`];
+                pubResults.forEach((r, idx) => {
+                    lines.push(`• Public Test #${idx + 1}: ${r.passed ? 'PASSED' : 'FAILED'}`);
+                    if (!r.passed) {
+                        lines.push(`  Expected: ${r.expected}`);
+                        lines.push(`  Got     : ${r.actual || r.error || '(no output)'}`);
+                    }
+                });
+                privResults.forEach((r, idx) => {
+                    lines.push(`• Private Test #${idx + 1} (Hidden): ${r.passed ? 'PASSED' : 'FAILED'}${!r.passed && r.error ? ' (' + r.error + ')' : ''}`);
+                });
+
+                if (passedCount === totalCases) {
+                    lastOutput = firstPassedStdout || pubResults[0]?.actual || "All test cases passed.";
+                    lines.push(`\n✅ ALL PUBLIC & PRIVATE TEST CASES PASSED! Click "Save to Lab Record".`);
+                    consoleBox.textContent = lines.join("\n");
+                    statusPill.textContent = `PASSED (${passedCount}/${totalCases})`;
+                    statusPill.style.color = "#10b981";
+                    currentPassed = true;
+                } else {
+                    lines.push(`\n❌ Program must pass ALL public and private test cases before saving.`);
+                    consoleBox.textContent = lines.join("\n");
+                    statusPill.textContent = `FAILED (${passedCount}/${totalCases})`;
+                    statusPill.style.color = "#f87171";
+                    currentPassed = false;
+                }
+                return;
             }
+
+            // 3B. SINGLE-RUN MODE (when no test cases are configured on the program)
+            const singleRun = await runCodeAgainstRunner(executableCode, lang, rawStdin);
+            const data = singleRun.data;
+            const networkErr = singleRun.networkErr;
+            const usedEngine = singleRun.usedEngine;
 
             runBtn.disabled = false;
             runBtn.innerHTML = `<i class="fa-solid fa-play"></i> Run Code`;
@@ -1633,7 +2167,6 @@
             const exitStatus = String(data.status ?? "0");
             const signal = (data.signal || "").trim();
 
-            // 3. Compilation Errors (C / C++ / Java)
             if (exitStatus !== "0" && !stdout && !runtimeErr && (compilerErr || compilerOut)) {
                 consoleBox.textContent = `[SYNTAX / COMPILER ERROR]:\n${compilerErr || compilerOut}`;
                 statusPill.textContent = "SYNTAX ERROR";
@@ -1642,7 +2175,6 @@
                 return;
             }
 
-            // 4. Runtime Errors / Non-zero Exit / Signal
             if (runtimeErr || signal || exitStatus !== "0") {
                 const parts = [];
                 if (stdout) parts.push(`[STDOUT]:\n${stdout}`);
@@ -1658,7 +2190,6 @@
                 return;
             }
 
-            // 5. Empty Output Check (Exit Code 0)
             if (!stdout) {
                 if (lang === 'sql') {
                     lastOutput = "(SQL statements executed successfully with 0 rows returned)";
@@ -1675,7 +2206,6 @@
                 return;
             }
 
-            // 6. Strict Output Verification
             const inputTokens = rawStdin.trim().split(/[\s,]+/).filter(Boolean);
             const answerTest = verifyCorrectAnswer(p.title, inputTokens, stdout, p.expectedOutput);
 
@@ -1687,7 +2217,6 @@
                 return;
             }
 
-            // SUCCESS
             lastOutput = stdout;
             const warnBanner = compilerErr ? `[COMPILER WARNINGS]:\n${compilerErr}\n\n` : "";
             const engineBanner = `[ENGINE: ${usedEngine}${data.executionTimeMs ? ' (' + data.executionTimeMs + 'ms)' : ''}]\n`;
