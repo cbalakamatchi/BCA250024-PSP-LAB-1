@@ -3,18 +3,17 @@
  * C & Python Online Laboratory & Examination System
  * Hindustan Institute of Technology and Science (HITS)
  *
- * INSTRUCTIONS:
- * 1. Open your Google Sheet (e.g. "C_Python_Lab_Database").
+ * SETUP INSTRUCTIONS:
+ * 1. Open your Google Sheet (e.g. "HITS_Lab_Database").
  * 2. Go to Extensions > Apps Script.
- * 3. Delete any default code in Code.gs and paste this ENTIRE file.
- * 4. In the top toolbar, select "setupAllSheets" from the dropdown and click "Run".
- *    (Click "Review Permissions" > choose your Google account > "Advanced" > "Go to... (unsafe)" > "Allow").
- *    This will automatically generate all 10 sheet tabs with headers and default sample C & Python exercises!
- * 5. Click "Deploy" > "New deployment" > Select type: "Web app".
- *    - Description: "C & Python Lab API v1"
- *    - Execute as: "Me"
- *    - Who has access: "Anyone" (Critical for browser API calls)
- *    - Click "Deploy" and copy the Web App URL ending in /exec.
+ * 3. Delete any code in Code.gs and paste this ENTIRE file.
+ * 4. Select "setupAllSheets" from the function dropdown and click "Run"
+ *    (Approve permissions when prompted).
+ * 5. Click "Deploy" > "New deployment" (or "Manage deployments" > Edit > New version):
+ *    - Type: Web app
+ *    - Execute as: Me
+ *    - Who has access: Anyone
+ * 6. Copy the Web app URL (ending in /exec) and paste it in the Faculty Portal > Docker Runners (Render).
  */
 
 // ============================================================================
@@ -23,7 +22,7 @@
 
 function setupAllSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  
+
   const sheetDefinitions = [
     {
       name: "Faculty",
@@ -36,9 +35,9 @@ function setupAllSheets() {
       name: "Students",
       headers: ["Email", "RegNo", "Name", "Department"],
       sample: [
-        ["2411001@student.hindustanuniv.ac.in", "2411001", "Bala M", "BCA"],
-        ["2411002@student.hindustanuniv.ac.in", "2411002", "Aravind K", "BCA"],
-        ["2411003@student.hindustanuniv.ac.in", "2411003", "Praveen S", "MCA"]
+        ["26SU2460001@student.hindustanuniv.ac.in", "26SU2460001", "Bala M", "BCA"],
+        ["26SU2460002@student.hindustanuniv.ac.in", "26SU2460002", "Aravind K", "BCA"],
+        ["26SP2460003@student.hindustanuniv.ac.in", "26SP2460003", "Praveen S", "MCA"]
       ]
     },
     {
@@ -51,7 +50,7 @@ function setupAllSheets() {
       sample: [
         [
           "EX_C_1",
-          "Read Two Numbers and Find Largest using if-else",
+          "Read two numbers and find largest using if-else",
           "Write a C program to read two integers from standard input and print the larger value.",
           "c",
           "2026-01-01T00:00",
@@ -60,30 +59,30 @@ function setupAllSheets() {
           "9",
           "100 45",
           "100",
-          "#include <stdio.h>\n\nint main() {\n    int a, b;\n    if (scanf(\"%d %d\", &a, &b) == 2) {\n        if (a > b) {\n            printf(\"%d\", a);\n        } else {\n            printf(\"%d\", b);\n        }\n    }\n    return 0;\n}",
+          "#include <stdio.h>\n\nint main() {\n    int a, b;\n    if (scanf(\"%d %d\", &a, &b) == 2) {\n        printf(\"%d\", a > b ? a : b);\n    }\n    return 0;\n}",
           "Conditionals",
           "Easy",
           "LAB"
         ],
         [
           "EX_C_2",
-          "Read an Integer and Check Even or Odd",
+          "Read an integer and check Even or Odd",
           "Write a C program that reads an integer and displays whether it is Even or Odd.",
           "c",
           "2026-01-01T00:00",
           "2027-12-31T23:59",
           "42",
           "Even",
-          "17",
+          "99",
           "Odd",
-          "#include <stdio.h>\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    if (n % 2 == 0) {\n        printf(\"Even\");\n    } else {\n        printf(\"Odd\");\n    }\n    return 0;\n}",
+          "#include <stdio.h>\n\nint main() {\n    int n;\n    if (scanf(\"%d\", &n) == 1) {\n        printf(\"%s\", n % 2 == 0 ? \"Even\" : \"Odd\");\n    }\n    return 0;\n}",
           "Arithmetic",
           "Easy",
           "LAB"
         ],
         [
           "EX_PY_1",
-          "Python Program to Find Factorial of a Number",
+          "Calculate Factorial of a Number in Python",
           "Write a Python 3 program to read an integer and calculate its factorial.",
           "python",
           "2026-01-01T00:00",
@@ -92,24 +91,24 @@ function setupAllSheets() {
           "120",
           "6",
           "720",
-          "import math\n\nn = int(input())\nprint(math.factorial(n))\n",
+          "import math\nn = int(input())\nprint(math.factorial(n))\n",
           "Math & Loops",
           "Easy",
           "LAB"
         ],
         [
           "EX_PY_2",
-          "Python Program to Filter and Sum Even Numbers",
+          "Filter and Sum Even Numbers in Python",
           "Read space-separated integers, filter even numbers, and print their sum.",
           "python",
           "2026-01-01T00:00",
           "2027-12-31T23:59",
           "1 2 3 4 5 6",
           "12",
-          "10 20 30 1",
-          "60",
-          "nums = list(map(int, input().split()))\neven_sum = sum(x for x in nums if x % 2 == 0)\nprint(even_sum)\n",
-          "Lists & Lambdas",
+          "10 15 20 25",
+          "30",
+          "nums = list(map(int, input().split()))\nprint(sum(x for x in nums if x % 2 == 0))\n",
+          "Lists & Loops",
           "Medium",
           "LAB"
         ]
@@ -128,7 +127,8 @@ function setupAllSheets() {
       headers: [
         "Timestamp", "Official Email", "Recorded Mail ID", "Reg No", "Student Name",
         "Exercise ID", "Exercise Title", "Language", "Status", "Score",
-        "Device ID", "Multi-Student Flag", "Source Code", "Assessment Type"
+        "Device ID", "Multi-Student Flag", "Source Code", "Assessment Type",
+        "Course Code", "Output", "Test Case Summary"
       ],
       sample: []
     },
@@ -157,7 +157,6 @@ function setupAllSheets() {
         "OtpCode", "OtpExpiry", "UpdatedAt"
       ],
       sample: [
-        // Default: coordinator / Admin@123 (SHA-256 hash of Admin@123)
         ["coordinator", "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3", "coordinator@hindustanuniv.ac.in", "TRUE", "", "", new Date().toISOString()]
       ]
     },
@@ -186,30 +185,26 @@ function setupAllSheets() {
     if (!sheet) {
       sheet = ss.insertSheet(def.name);
     }
-    
-    // Check if headers exist
+
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(def.headers);
-      
-      // Style Header
+
       const headerRange = sheet.getRange(1, 1, 1, def.headers.length);
       headerRange.setBackground("#1e293b");
       headerRange.setFontColor("#ffffff");
       headerRange.setFontWeight("bold");
       headerRange.setHorizontalAlignment("center");
       sheet.setFrozenRows(1);
-      
-      // Force entire sheet to Plain Text format to prevent auto-formatting RegNos or dates
+
       sheet.getRange(1, 1, 1000, def.headers.length).setNumberFormat("@");
-      
-      // Insert samples if any
+
       if (def.sample && def.sample.length > 0) {
         def.sample.forEach(row => sheet.appendRow(row));
       }
     }
   });
 
-  Logger.log("✅ All 10 sheets successfully initialized for C and Python Lab Portal!");
+  Logger.log("All 10 sheets initialized for HITS Lab Portal!");
 }
 
 
@@ -231,24 +226,21 @@ function handleRequest(e) {
 
   try {
     let params = {};
-    
-    // Parse GET query parameters or POST form data
+
     if (e && e.parameter) {
       params = Object.assign({}, e.parameter);
     }
-    
-    // Parse JSON body if present
+
     if (e && e.postData && e.postData.contents) {
       try {
         const jsonBody = JSON.parse(e.postData.contents);
         params = Object.assign(params, jsonBody);
       } catch (err) {
-        // Body was not JSON
+        // Ignore non-JSON body
       }
     }
 
     const action = params.action || 'ping';
-
     let result = { status: 'error', message: 'Unknown action: ' + action };
 
     switch (action) {
@@ -337,19 +329,28 @@ function handleRequest(e) {
 // ============================================================================
 
 /**
- * Save Student Code Submission
+ * Save or Update Student Code Submission (upserts by RegNo + Exercise Title + Course Code)
  */
 function handleSaveSubmission(p) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName("Submissions") || ss.insertSheet("Submissions");
-  
+  let sheet = ss.getSheetByName("Submissions");
+  if (!sheet) {
+    sheet = ss.insertSheet("Submissions");
+    sheet.appendRow([
+      "Timestamp", "Official Email", "Recorded Mail ID", "Reg No", "Student Name",
+      "Exercise ID", "Exercise Title", "Language", "Status", "Score",
+      "Device ID", "Multi-Student Flag", "Source Code", "Assessment Type",
+      "Course Code", "Output", "Test Case Summary"
+    ]);
+  }
+
   const timestamp = new Date().toISOString();
   const officialEmail = p.officialEmail || p.email || "";
   const recordedMail = p.recordedMail || p.gmail || officialEmail;
   const regNo = String(p.regNo || p.reg_no || "").trim().toUpperCase();
   const studentName = p.studentName || p.name || "";
   const exerciseId = p.exerciseId || p.ex_id || "";
-  const exerciseTitle = p.exerciseTitle || p.title || "";
+  const exerciseTitle = p.exerciseTitle || p.title || exerciseId || "";
   const language = (p.language || p.lang || "c").toLowerCase();
   const status = p.status || "PASSED";
   const score = Number(p.score ?? 100);
@@ -357,19 +358,90 @@ function handleSaveSubmission(p) {
   const multiStudentFlag = checkMultiStudentProxy(regNo, deviceId, recordedMail);
   const sourceCode = p.sourceCode || p.code || "";
   const assessmentType = p.assessmentType || "LAB";
+  const courseCode = p.courseCode || "";
+  const output = p.output || "";
+  const testCaseSummary = p.testCaseSummary || status;
 
-  sheet.appendRow([
+  const rowValues = [
     timestamp, officialEmail, recordedMail, regNo, studentName,
     exerciseId, exerciseTitle, language, status, score,
-    deviceId, multiStudentFlag, sourceCode, assessmentType
-  ]);
+    deviceId, multiStudentFlag, sourceCode, assessmentType,
+    courseCode, output, testCaseSummary
+  ];
 
+  // Upsert existing submission if student re-saves the same program in the same course
+  const data = sheet.getDataRange().getValues();
+  let existingRow = -1;
+  for (let i = 1; i < data.length; i++) {
+    const rowReg = String(data[i][3] || "").trim().toUpperCase();
+    const rowTitle = String(data[i][6] || "").trim();
+    const rowCourse = String(data[i][14] || "").trim();
+    if (rowReg === regNo && rowTitle === exerciseTitle && (!courseCode || !rowCourse || rowCourse === courseCode)) {
+      existingRow = i + 1;
+      break;
+    }
+  }
+
+  if (existingRow > 0) {
+    sheet.getRange(existingRow, 1, 1, rowValues.length).setValues([rowValues]);
+    return {
+      status: 'success',
+      message: 'Submission updated in Google Sheets!',
+      regNo: regNo,
+      updated: true,
+      multiStudentFlag: multiStudentFlag
+    };
+  }
+
+  sheet.appendRow(rowValues);
   return {
     status: 'success',
     message: 'Submission saved successfully to Google Sheets!',
     regNo: regNo,
+    updated: false,
     multiStudentFlag: multiStudentFlag
   };
+}
+
+/**
+ * Fetch Submissions (optionally filtered by regNo or courseCode)
+ */
+function handleGetSubmissions(p) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName("Submissions");
+  if (!sheet || sheet.getLastRow() <= 1) return { status: 'success', submissions: [] };
+
+  const data = sheet.getDataRange().getValues();
+  const filterReg = String(p.regNo || "").trim().toUpperCase();
+  const filterCourse = String(p.courseCode || "").trim().toUpperCase();
+  const list = [];
+
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i];
+    const rowReg = String(row[3] || "").trim().toUpperCase();
+    const rowCourse = String(row[14] || "").trim().toUpperCase();
+    if (filterReg && rowReg !== filterReg) continue;
+    if (filterCourse && rowCourse !== filterCourse) continue;
+
+    list.push({
+      timestamp: row[0],
+      officialEmail: row[1],
+      regNo: rowReg,
+      studentName: row[4],
+      exerciseId: row[5],
+      exerciseTitle: row[6],
+      language: row[7],
+      status: row[8],
+      score: row[9],
+      sourceCode: row[12],
+      assessmentType: row[13],
+      courseCode: row[14] || "",
+      output: row[15] || "",
+      testCaseSummary: row[16] || ""
+    });
+  }
+
+  return { status: 'success', count: list.length, submissions: list };
 }
 
 /**
@@ -398,7 +470,6 @@ function handleSaveEvaluation(p) {
   const assessmentType = p.assessmentType || "LAB";
   const rubricDetails = typeof p.rubricDetails === 'object' ? JSON.stringify(p.rubricDetails) : (p.rubricDetails || "{}");
 
-  // Check if student already has a row in Evaluations, if so update it
   const data = sheet.getDataRange().getValues();
   let foundRow = -1;
   for (let i = 1; i < data.length; i++) {
@@ -425,6 +496,42 @@ function handleSaveEvaluation(p) {
 }
 
 /**
+ * Fetch Evaluations (optionally filtered by regNo)
+ */
+function handleGetEvaluations(p) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName("Evaluations");
+  if (!sheet || sheet.getLastRow() <= 1) return { status: 'success', evaluations: [] };
+
+  const data = sheet.getDataRange().getValues();
+  const filterReg = String(p.regNo || "").trim().toUpperCase();
+  const list = [];
+
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i];
+    const rowReg = String(row[3] || "").trim().toUpperCase();
+    if (filterReg && rowReg !== filterReg) continue;
+
+    list.push({
+      timestamp: row[0],
+      regNo: rowReg,
+      studentName: row[4],
+      status: row[5],
+      concept: row[6],
+      naming: row[7],
+      documentation: row[8],
+      output: row[9],
+      totalMarks: row[10],
+      remarks: row[14],
+      evaluatedBy: row[15],
+      assessmentType: row[16] || "LAB"
+    });
+  }
+
+  return { status: 'success', count: list.length, evaluations: list };
+}
+
+/**
  * Log Student Login & Multi-Student Proxy Audit
  */
 function handleLogLogin(p) {
@@ -438,7 +545,6 @@ function handleLogLogin(p) {
   const recordedMail = p.recordedMail || officialEmail;
   const deviceId = p.deviceId || "DEV-BROWSER";
 
-  // Check if same device or recorded personal mail was used by other regNos
   const otherRegNos = findOtherRegNosSharingDevice(regNo, deviceId, recordedMail);
   const multiStatus = otherRegNos.length > 0 ? "FLAGGED: MULTI-STUDENT PROXY" : "CLEAR";
 
@@ -455,7 +561,7 @@ function handleLogLogin(p) {
 }
 
 /**
- * Log Anti-Cheating Violations (Paste / Fullscreen exit)
+ * Log Anti-Cheating Violations
  */
 function handleLogViolation(p) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -488,7 +594,6 @@ function handleGetExercises(p) {
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { status: 'success', exercises: [] };
 
-  const headers = data[0];
   const list = [];
   const filterLang = (p.lang || p.language || '').toLowerCase();
 
@@ -506,6 +611,8 @@ function handleGetExercises(p) {
       closeTime: row[5],
       sampleInput: row[6],
       expectedOutput: row[7],
+      privateInput: row[8],
+      privateOutput: row[9],
       starterCode: row[10],
       category: row[11],
       difficulty: row[12],
@@ -517,7 +624,7 @@ function handleGetExercises(p) {
 }
 
 /**
- * Save or Add an Exercise to the Question Bank
+ * Save or Update an Exercise
  */
 function handleSaveExercise(p) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -696,7 +803,7 @@ function handleCoordinatorForgotOtp(p) {
   for (let i = 1; i < data.length; i++) {
     if (String(data[i][2]).trim().toLowerCase() === email) {
       const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      const expiry = Date.now() + (10 * 60 * 1000); // 10 minutes
+      const expiry = Date.now() + (10 * 60 * 1000);
 
       sheet.getRange(i + 1, 5).setValue(otp);
       sheet.getRange(i + 1, 6).setValue(expiry);
@@ -743,7 +850,7 @@ function handleCoordinatorResetPassword(p) {
       const newHash = hashPassword(newPassword);
       sheet.getRange(i + 1, 2).setValue(newHash);
       sheet.getRange(i + 1, 4).setValue("FALSE");
-      sheet.getRange(i + 1, 5).setValue(""); // clear OTP
+      sheet.getRange(i + 1, 5).setValue("");
       sheet.getRange(i + 1, 7).setValue(new Date().toISOString());
 
       return { status: 'success', message: 'Password has been reset successfully. You can now login.' };

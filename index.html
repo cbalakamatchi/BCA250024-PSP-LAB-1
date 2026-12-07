@@ -236,6 +236,30 @@
                     <input type="text" id="activeAcaYearInput" onchange="updateActiveCourseDetails()" placeholder="e.g. 2025 – 2026">
                 </div>
             </div>
+
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div class="flex items-center gap-3">
+                    <div id="facultyLogoPreviewBox" style="width: 110px; height: 42px; border: 1px solid var(--border-color); border-radius: 6px; background: #f8fafc; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 3px;">
+                        <span style="font-size: 10px; color: #64748b;">Default SVG Logo</span>
+                    </div>
+                    <div>
+                        <div style="font-size: 12px; font-weight: 700; color: #1e293b;">Official University Logo (For PDF Lab Record)</div>
+                        <p style="font-size: 10.5px; color: #64748b;">Download the official HITS logo below or upload your logo image (.png/.jpg) for the PDF header.</p>
+                    </div>
+                </div>
+                <div class="flex gap-2 items-center" style="flex-wrap: wrap;">
+                    <button type="button" onclick="downloadOfficialHitsLogo()" class="btn btn-secondary" style="font-size: 11.5px; padding: 6px 12px;">
+                        <i class="fa-solid fa-download" style="color: var(--primary);"></i> Download HITS Logo
+                    </button>
+                    <input type="file" id="facultyLogoFileInput" accept="image/*" onchange="handleUniversityLogoUpload(event)" class="hidden">
+                    <button type="button" onclick="document.getElementById('facultyLogoFileInput').click()" class="btn btn-secondary" style="font-size: 11.5px; padding: 6px 12px;">
+                        <i class="fa-solid fa-image"></i> Upload University Logo
+                    </button>
+                    <button id="facultyClearLogoBtn" type="button" onclick="clearCustomUniversityLogo()" class="btn btn-danger hidden" style="font-size: 11.5px; padding: 6px 10px;">
+                        <i class="fa-solid fa-trash"></i> Remove
+                    </button>
+                </div>
+            </div>
         </div>
 
         <!-- UPLOAD SECTION -->
@@ -487,6 +511,62 @@
         </div>
     </div>
 
+    <!-- MODAL: UNIVERSITY LOGO FOR PDF RECORD -->
+    <div id="pdfLogoModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="flex justify-between items-center" style="margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                <div>
+                    <h3 style="font-size: 16px; font-weight: 700; color: #0f172a;">
+                        <i class="fa-solid fa-building-columns" style="color: var(--primary);"></i> Attach Official University Logo
+                    </h3>
+                    <p style="font-size: 11px; color: #64748b;">Upload the downloaded university logo image so your printed PDF record has the official header.</p>
+                </div>
+                <button type="button" onclick="closePdfLogoModal()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b;">&times;</button>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <div class="flex items-center gap-3" style="flex: 1; min-width: 210px;">
+                        <img src="./assets/aistudio/HITS_LOGO_2021_47293b08.jpg" alt="HITS Official Logo" style="height: 36px; max-width: 150px; object-fit: contain; background: #fff; border: 1px solid #e2e8f0; border-radius: 5px; padding: 2px 4px;">
+                        <div>
+                            <div style="font-size: 11.5px; font-weight: 700; color: #0f172a;">Step 1: Download Official Logo</div>
+                            <div style="font-size: 10px; color: #64748b;">Save HITS_University_Logo.jpg to your device</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="downloadOfficialHitsLogo()" class="btn btn-primary" style="font-size: 11.5px; padding: 6px 12px;">
+                        <i class="fa-solid fa-download"></i> Download Logo
+                    </button>
+                </div>
+
+                <div id="modalLogoDropPreview" onclick="document.getElementById('modalLogoFileInput').click()" style="border: 2px dashed #cbd5e1; border-radius: 10px; background: #f8fafc; padding: 18px; text-align: center; cursor: pointer;">
+                    <i class="fa-solid fa-cloud-arrow-up" style="font-size: 26px; color: var(--primary); margin-bottom: 6px;"></i>
+                    <p style="font-size: 13px; font-weight: 600; color: #1e293b;">Step 2: Click to Upload Downloaded Logo Image</p>
+                    <p style="font-size: 11px; color: #64748b; margin-top: 2px;">Supports PNG, JPG, JPEG, WEBP, SVG</p>
+                </div>
+                <input type="file" id="modalLogoFileInput" accept="image/*" onchange="handleUniversityLogoUpload(event)" class="hidden">
+
+                <div id="modalLogoActiveBox" class="hidden" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 10px; text-align: center;">
+                    <p style="font-size: 11px; font-weight: 700; color: #166534; margin-bottom: 6px;">
+                        <i class="fa-solid fa-circle-check"></i> Uploaded University Logo Preview:
+                    </p>
+                    <img id="modalLogoPreviewImg" src="" alt="University Logo Preview" style="max-height: 75px; max-width: 100%; object-fit: contain; margin: 0 auto; display: block;">
+                </div>
+
+                <div class="flex justify-between items-center" style="margin-top: 8px; border-top: 1px solid var(--border-color); padding-top: 12px; flex-wrap: wrap; gap: 8px;">
+                    <button type="button" onclick="proceedPdfGeneration(true)" class="btn btn-secondary" style="font-size: 12px;">
+                        Use Default Logo &amp; Download
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closePdfLogoModal()" class="btn btn-secondary" style="font-size: 12px;">Cancel</button>
+                        <button id="modalProceedPdfBtn" type="button" onclick="proceedPdfGeneration(false)" class="btn btn-success" style="font-size: 12px;" disabled>
+                            <i class="fa-solid fa-file-arrow-down"></i> Generate PDF with Logo
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- STUDENT PORTAL -->
     <div id="studentPortalView" class="hidden">
         <div id="studentAuthModal" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 15px;">
@@ -531,7 +611,20 @@
                     <h1 style="font-size: 17px; font-weight: 700;" id="stCourseHeading">BCA41001 - Programming Lab</h1>
                     <p style="font-size: 12px; color: #64748b;" id="stStudentIdentity">Logged in as: Student</p>
                 </div>
-                <div class="flex gap-2">
+                <div class="flex gap-2 items-center" style="flex-wrap: wrap;">
+                    <input type="file" id="studentLogoFileInput" accept="image/*" onchange="handleUniversityLogoUpload(event)" class="hidden">
+                    <div id="studentLogoStatusPill" class="flex items-center gap-2" style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 7px; padding: 4px 8px;">
+                        <img id="studentLogoThumb" src="" alt="Logo" class="hidden" style="height: 22px; max-width: 70px; object-fit: contain;">
+                        <button type="button" onclick="downloadOfficialHitsLogo()" class="btn btn-secondary" style="font-size: 11.5px; padding: 5px 10px;" title="Download official HITS logo image">
+                            <i class="fa-solid fa-download" style="color: var(--primary);"></i> Download Logo
+                        </button>
+                        <button type="button" onclick="document.getElementById('studentLogoFileInput').click()" class="btn btn-secondary" style="font-size: 11.5px; padding: 5px 10px;">
+                            <i class="fa-solid fa-image" style="color: var(--primary);"></i> <span id="studentLogoBtnLabel">Upload Logo (PDF)</span>
+                        </button>
+                        <button id="studentClearLogoBtn" type="button" onclick="clearCustomUniversityLogo()" class="btn btn-danger hidden" style="font-size: 11px; padding: 4px 7px;" title="Remove custom logo">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
                     <button id="headerBackToAdminBtn" type="button" onclick="returnToAdmin()" class="btn btn-secondary hidden" style="font-size: 12px; padding: 9px 14px;">
                         <i class="fa-solid fa-arrow-left"></i> Faculty Admin
                     </button>
@@ -925,7 +1018,136 @@
             document.body.removeChild(ta);
         }
 
+        let customUniversityLogo = localStorage.getItem('hits_custom_university_logo') || '';
+
+        function updateUniversityLogoUI() {
+            const facultyBox = document.getElementById('facultyLogoPreviewBox');
+            const facultyClear = document.getElementById('facultyClearLogoBtn');
+            const stThumb = document.getElementById('studentLogoThumb');
+            const stLabel = document.getElementById('studentLogoBtnLabel');
+            const stClear = document.getElementById('studentClearLogoBtn');
+            const modalActiveBox = document.getElementById('modalLogoActiveBox');
+            const modalImg = document.getElementById('modalLogoPreviewImg');
+            const modalProceedBtn = document.getElementById('modalProceedPdfBtn');
+
+            if (customUniversityLogo) {
+                if (facultyBox) facultyBox.innerHTML = `<img src="${customUniversityLogo}" alt="University Logo" style="max-height: 36px; max-width: 104px; object-fit: contain;">`;
+                if (facultyClear) facultyClear.classList.remove('hidden');
+                if (stThumb) { stThumb.src = customUniversityLogo; stThumb.classList.remove('hidden'); }
+                if (stLabel) stLabel.textContent = "Change Logo";
+                if (stClear) stClear.classList.remove('hidden');
+                if (modalActiveBox) modalActiveBox.classList.remove('hidden');
+                if (modalImg) modalImg.src = customUniversityLogo;
+                if (modalProceedBtn) modalProceedBtn.disabled = false;
+            } else {
+                if (facultyBox) facultyBox.innerHTML = `<span style="font-size: 10px; color: #64748b;">Default SVG Logo</span>`;
+                if (facultyClear) facultyClear.classList.add('hidden');
+                if (stThumb) { stThumb.src = ""; stThumb.classList.add('hidden'); }
+                if (stLabel) stLabel.textContent = "Upload Logo (PDF)";
+                if (stClear) stClear.classList.add('hidden');
+                if (modalActiveBox) modalActiveBox.classList.add('hidden');
+                if (modalImg) modalImg.src = "";
+                if (modalProceedBtn) modalProceedBtn.disabled = true;
+            }
+        }
+
+        const OFFICIAL_HITS_LOGO_PATH = './assets/aistudio/HITS_LOGO_2021_47293b08.jpg';
+
+        async function downloadOfficialHitsLogo() {
+            try {
+                const resp = await fetch(OFFICIAL_HITS_LOGO_PATH);
+                if (!resp.ok) throw new Error('Logo file not found');
+                const blob = await resp.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = 'HITS_University_Logo.jpg';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+                showToast("Official HITS logo downloaded! Now upload it using 'Upload Logo (PDF)'.", "success");
+            } catch (err) {
+                const a = document.createElement('a');
+                a.href = OFFICIAL_HITS_LOGO_PATH;
+                a.download = 'HITS_University_Logo.jpg';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast("Official HITS logo download started.", "info");
+            }
+        }
+
+        function handleUniversityLogoUpload(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast("Please select a valid image file (PNG, JPG, WEBP, or SVG).", "error");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const rawUrl = evt.target.result;
+                // Keep SVG directly; raster images get neatly scaled for crisp PDF & fast storage
+                if (file.type === 'image/svg+xml') {
+                    saveCustomUniversityLogo(rawUrl);
+                    return;
+                }
+                const img = new Image();
+                img.onload = function() {
+                    const maxW = 900, maxH = 260;
+                    let w = img.width, h = img.height;
+                    const ratio = Math.min(maxW / w, maxH / h, 1);
+                    w = Math.round(w * ratio);
+                    h = Math.round(h * ratio);
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const compressedDataUrl = canvas.toDataURL('image/png');
+                    saveCustomUniversityLogo(compressedDataUrl);
+                };
+                img.onerror = function() {
+                    saveCustomUniversityLogo(rawUrl);
+                };
+                img.src = rawUrl;
+            };
+            reader.readAsDataURL(file);
+            e.target.value = "";
+        }
+
+        function saveCustomUniversityLogo(dataUrl) {
+            customUniversityLogo = dataUrl;
+            try {
+                localStorage.setItem('hits_custom_university_logo', dataUrl);
+            } catch (err) {
+                showToast("Logo loaded for this session (image too large for permanent cache).", "info");
+            }
+            updateUniversityLogoUI();
+            showToast("University logo uploaded and ready for PDF!", "success");
+        }
+
+        function clearCustomUniversityLogo() {
+            customUniversityLogo = '';
+            localStorage.removeItem('hits_custom_university_logo');
+            updateUniversityLogoUI();
+            showToast("Custom university logo removed. Default emblem will be used.", "info");
+        }
+
+        function closePdfLogoModal() {
+            document.getElementById('pdfLogoModal').classList.add('hidden');
+        }
+
         function getCollegeLogoHtml() {
+            if (customUniversityLogo) {
+                return `
+                <div style="width: 100%; text-align: center; margin: 0 auto 12px auto;">
+                    <img src="${customUniversityLogo}" alt="University Logo" style="max-height: 85px; max-width: 440px; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto;" />
+                </div>`;
+            }
             return `
             <div style="width: 100%; text-align: center; margin: 0 auto 10px auto;">
                 <table style="margin: 0 auto; border-collapse: collapse; border: none; text-align: left;">
@@ -1169,6 +1391,7 @@
         function getDegreeShort() { return (getActiveCourse().degree === 'MCA') ? "MCA" : "BCA"; }
 
         window.onload = function() {
+            updateUniversityLogoUI();
             try {
                 const urlParams = new URLSearchParams(window.location.search);
                 if (urlParams.get('c_runner')) dockerRunnerConfig.cRunnerUrl = urlParams.get('c_runner');
@@ -2303,6 +2526,7 @@
                 officialEmail: student.regNo + "@student.hindustanuniv.ac.in",
                 regNo: student.regNo,
                 studentName: student.name,
+                courseCode: c.code,
                 exerciseId: p.title,
                 exerciseTitle: p.title,
                 language: selectedLang,
@@ -2310,6 +2534,8 @@
                 score: 100,
                 deviceId: "DEV-BROWSER",
                 sourceCode: document.getElementById('codeEditorArea').value,
+                output: lastOutput,
+                testCaseSummary: document.getElementById('compilerStatusPill').textContent || "PASSED",
                 assessmentType: "LAB"
             });
 
@@ -2322,21 +2548,337 @@
             }
         }
 
-        function generateProcedureFromCode(code, lang) {
-            if (lang === 'sql') return "1. Connect to SQLite database engine.\n2. Execute DDL/DML queries to manage relations.\n3. Project query tuples and display results.\n4. Close connection.";
-            return "1. Start program execution.\n2. Initialize variables and I/O streams.\n3. Execute procedural operations and algorithmic statements.\n4. Display results and stop.";
+        function truncFlowText(str, maxLen = 28) {
+            const clean = String(str || "").replace(/\s+/g, " ").trim();
+            return clean.length > maxLen ? clean.substring(0, maxLen - 2) + ".." : clean;
         }
 
-        function generatePureSvgFlowchart() {
-            return `
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 65" width="540" height="42" style="display: block; margin: 0 auto; max-width: 100%;">
-                <defs><marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#000"/></marker></defs>
-                <rect x="5" y="18" width="60" height="28" rx="14" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="35" y="35" font-family="'Arial', sans-serif" font-size="9" font-weight="bold" text-anchor="middle">START</text><line x1="65" y1="32" x2="95" y2="32" stroke="#000" stroke-width="1.2" marker-end="url(#arr)"/>
-                <polygon points="105,14 205,14 190,50 90,50" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="147" y="32" font-family="'Arial', sans-serif" font-size="8" font-weight="bold" text-anchor="middle">INPUT / INIT</text><line x1="200" y1="32" x2="230" y2="32" stroke="#000" stroke-width="1.2" marker-end="url(#arr)"/>
-                <rect x="235" y="14" width="95" height="36" rx="3" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="282" y="32" font-family="'Arial', sans-serif" font-size="8" font-weight="bold" text-anchor="middle">PROCESS</text><line x1="330" y1="32" x2="360" y2="32" stroke="#000" stroke-width="1.2" marker-end="url(#arr)"/>
-                <polygon points="370,14 470,14 455,50 355,50" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="412" y="32" font-family="'Arial', sans-serif" font-size="8" font-weight="bold" text-anchor="middle">OUTPUT</text><line x1="465" y1="32" x2="485" y2="32" stroke="#000" stroke-width="1.2" marker-end="url(#arr)"/>
-                <rect x="490" y="18" width="45" height="28" rx="14" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="512" y="35" font-family="'Arial', sans-serif" font-size="9" font-weight="bold" text-anchor="middle">STOP</text>
-            </svg>`;
+        function analyzeCodeToFlowSteps(code, lang, title) {
+            const raw = stripComments(code || "", lang || "c");
+            const rawLines = raw.split(/\r?\n/).filter(l => l.trim().length > 0);
+            const steps = [];
+
+            const getIndent = (s) => (s.match(/^(\s*)/) || ["", ""])[1].length;
+
+            const findBlockEnd = (startIdx, fromCharIdx = 0) => {
+                if (lang === 'python') {
+                    const baseIndent = getIndent(rawLines[startIdx]);
+                    let end = startIdx;
+                    for (let k = startIdx + 1; k < rawLines.length; k++) {
+                        if (getIndent(rawLines[k]) > baseIndent) end = k;
+                        else break;
+                    }
+                    return end;
+                }
+                // Brace-based languages (C / C++ / Java)
+                let depth = 0;
+                let opened = false;
+                for (let k = startIdx; k < rawLines.length; k++) {
+                    const l = rawLines[k];
+                    const cStart = (k === startIdx) ? fromCharIdx : 0;
+                    for (let c = cStart; c < l.length; c++) {
+                        const ch = l[c];
+                        if (ch === '{') { depth++; opened = true; }
+                        else if (ch === '}') {
+                            if (opened) {
+                                depth--;
+                                if (depth <= 0) return k;
+                            }
+                        }
+                    }
+                    if (!opened && k > startIdx) return k;
+                    if (!opened && k === startIdx) {
+                        const tail = l.slice(cStart).replace(/^(?:if|for|while)\s*\([^)]*\)\s*|^(?:\}\s*)?else\s*/, '').trim();
+                        if (tail && !tail.startsWith('{')) return k;
+                    }
+                }
+                return startIdx;
+            };
+
+            const pushStep = (type, label, extra) => {
+                steps.push({ type, label, ...extra });
+            };
+
+            for (let i = 0; i < rawLines.length; i++) {
+                let line = rawLines[i].trim().replace(/;$/, "").trim();
+                if (!line || line === '{' || line === '}' || /^(?:\}\s*)?else\b/.test(line)) continue;
+                if (/^(#include|#define|using\s+namespace|import\s+|from\s+\S+\s+import|public\s+class|class\s+|int\s+main\s*\(|void\s+main\s*\(|public\s+static\s+void\s+main|return\s+0|def\s+main)/.test(line)) continue;
+
+                // SQL statements
+                if (lang === 'sql') {
+                    if (/^CREATE\b/i.test(line)) pushStep('process', truncFlowText('Create schema/table'));
+                    else if (/^INSERT\b/i.test(line)) pushStep('io', truncFlowText('Insert data tuples'));
+                    else if (/^SELECT\b/i.test(line)) pushStep('io', truncFlowText('Select & display rows'));
+                    else if (/^(UPDATE|DELETE|ALTER)\b/i.test(line)) pushStep('process', truncFlowText(line));
+                    continue;
+                }
+
+                // Input reading
+                if (/\bscanf\s*\(/i.test(line)) {
+                    const vars = line.match(/&\s*([A-Za-z_]\w*)/g);
+                    const varList = vars ? vars.map(v => v.replace(/&\s*/, '')).join(', ') : 'input';
+                    pushStep('io', truncFlowText(`Read ${varList}`));
+                    continue;
+                }
+                if (/\bcin\s*>>/i.test(line)) {
+                    const vars = line.split('>>').slice(1).map(s => s.trim().split(/[\s;]/)[0]).filter(Boolean);
+                    pushStep('io', truncFlowText(`Read ${vars.join(', ') || 'input'}`));
+                    continue;
+                }
+                if (/\binput\s*\(/.test(line) && /=/.test(line)) {
+                    const lhs = line.split('=')[0].trim();
+                    pushStep('io', truncFlowText(`Read ${lhs}`));
+                    continue;
+                }
+                if (/\.(nextInt|nextDouble|nextFloat|nextLine|next)\s*\(/i.test(line)) {
+                    const lhs = line.split('=')[0].replace(/^(int|double|float|String)\s+/, '').trim();
+                    pushStep('io', truncFlowText(`Read ${lhs || 'input'}`));
+                    continue;
+                }
+
+                // Conditional branching: if / else
+                const ifMatch = line.match(/^(?:\}\s*)?if\s*\((.+)\)\s*\{?$/) || line.match(/^if\s+(.+):$/);
+                if (ifMatch) {
+                    const cond = ifMatch[1].trim();
+                    const ifEnd = findBlockEnd(i);
+                    let trueAction = "Execute if-branch";
+                    let falseAction = null;
+                    let totalEnd = ifEnd;
+
+                    for (let j = i + 1; j <= ifEnd; j++) {
+                        const sub = rawLines[j].trim().replace(/;$/, "").trim();
+                        if (/^(?:\}\s*)?else\b/.test(sub)) break;
+                        const pr = sub.match(/(?:printf|print|System\.out\.println)\s*\((.+)\)/i) || sub.match(/cout\s*<<\s*(.+)/i);
+                        if (pr) {
+                            const cleaned = pr[1].replace(/%[a-zA-Z0-9.]+/g, '').replace(/["',]/g, ' ').replace(/\s+/g, ' ').trim();
+                            trueAction = truncFlowText(`Print ${cleaned || 'result'}`, 20);
+                            break;
+                        } else if (sub !== '{' && sub !== '}' && /=/.test(sub) && !/^return/.test(sub)) {
+                            trueAction = truncFlowText(sub, 20);
+                            break;
+                        }
+                    }
+
+                    // Check if followed by else / elif (either on same line `ifEnd` as `} else {` or on `ifEnd + 1`)
+                    const sameLineElseIdx = rawLines[ifEnd].search(/\belse\b/);
+                    const nextIdx = ifEnd + 1;
+                    const hasSameLineElse = sameLineElseIdx !== -1 && rawLines[ifEnd].includes('}');
+                    const hasNextLineElse = nextIdx < rawLines.length && /^(?:\}\s*)?(?:else|elif)\b/.test(rawLines[nextIdx].trim());
+
+                    if (hasSameLineElse || hasNextLineElse) {
+                        const elseStart = hasSameLineElse ? ifEnd : nextIdx;
+                        const elseCol = hasSameLineElse ? sameLineElseIdx : 0;
+                        const elseEnd = findBlockEnd(elseStart, elseCol);
+                        totalEnd = elseEnd;
+                        falseAction = "Execute else-branch";
+                        for (let j = elseStart; j <= elseEnd; j++) {
+                            const sub = (j === elseStart ? rawLines[j].slice(elseCol) : rawLines[j]).trim().replace(/;$/, "").trim();
+                            const pr = sub.match(/(?:printf|print|System\.out\.println)\s*\((.+)\)/i) || sub.match(/cout\s*<<\s*(.+)/i);
+                            if (pr) {
+                                const cleaned = pr[1].replace(/%[a-zA-Z0-9.]+/g, '').replace(/["',]/g, ' ').replace(/\s+/g, ' ').trim();
+                                falseAction = truncFlowText(`Print ${cleaned || 'result'}`, 20);
+                                break;
+                            } else if (sub !== '{' && sub !== '}' && !/^(?:\}\s*)?(?:else|elif)\b/.test(sub) && /=/.test(sub) && !/^return/.test(sub)) {
+                                falseAction = truncFlowText(sub, 20);
+                                break;
+                            }
+                        }
+                    }
+
+                    pushStep('decision', truncFlowText(`Is ${cond} ?`, 26), { trueLabel: trueAction, falseLabel: falseAction });
+                    i = totalEnd;
+                    continue;
+                }
+
+                // Loops: for / while
+                const forMatch = line.match(/^for\s*\(([^;]*);([^;]*);([^)]*)\)/) || line.match(/^for\s+(.+):$/);
+                if (forMatch) {
+                    const condLabel = forMatch[2] ? `Loop: ${forMatch[2].trim()} ?` : `For ${forMatch[1].trim()} ?`;
+                    const loopEnd = findBlockEnd(i);
+                    let bodyAction = "Execute loop body";
+                    for (let j = i + 1; j <= loopEnd; j++) {
+                        const sub = rawLines[j].trim().replace(/;$/, "").trim();
+                        if (sub === '{' || sub === '}') continue;
+                        if (/^(return)/.test(sub)) break;
+                        const pr = sub.match(/(?:printf|print|System\.out\.println)\s*\((.+)\)/i);
+                        if (pr) {
+                            const cleaned = pr[1].replace(/%[a-zA-Z0-9.]+/g, '').replace(/["',]/g, ' ').replace(/\s+/g, ' ').trim();
+                            bodyAction = truncFlowText(`Print ${cleaned || 'item'}`, 24);
+                        } else {
+                            bodyAction = truncFlowText(sub, 24);
+                        }
+                        break;
+                    }
+                    pushStep('loop', truncFlowText(condLabel, 26), { bodyLabel: bodyAction });
+                    i = loopEnd;
+                    continue;
+                }
+
+                const whileMatch = line.match(/^while\s*\((.+)\)/) || line.match(/^while\s+(.+):$/);
+                if (whileMatch) {
+                    const condLabel = `While ${whileMatch[1].trim()} ?`;
+                    const loopEnd = findBlockEnd(i);
+                    let bodyAction = "Repeat loop body";
+                    for (let j = i + 1; j <= loopEnd; j++) {
+                        const sub = rawLines[j].trim().replace(/;$/, "").trim();
+                        if (sub === '{' || sub === '}') continue;
+                        if (/^(return)/.test(sub)) break;
+                        bodyAction = truncFlowText(sub, 24);
+                        break;
+                    }
+                    pushStep('loop', truncFlowText(condLabel, 26), { bodyLabel: bodyAction });
+                    i = loopEnd;
+                    continue;
+                }
+
+                // Output printing
+                const outMatch = line.match(/(?:printf|print|System\.out\.println)\s*\((.+)\)/i) || line.match(/cout\s*<<\s*(.+)/i);
+                if (outMatch) {
+                    const cleaned = outMatch[1].replace(/%[a-zA-Z0-9.]+/g, '').replace(/["',;]/g, ' ').replace(/\s+/g, ' ').trim();
+                    pushStep('io', truncFlowText(`Display ${cleaned || 'output'}`));
+                    continue;
+                }
+
+                // Variable declaration / assignment / math computation
+                if (/^(int|float|double|char|long|bool)\s+[A-Za-z_]\w*(\s*,\s*[A-Za-z_]\w*)*$/.test(line)) {
+                    const vars = line.replace(/^(int|float|double|char|long|bool)\s+/, '');
+                    pushStep('process', truncFlowText(`Declare ${vars}`));
+                } else if (/=/.test(line) && !/^else/.test(line)) {
+                    pushStep('process', truncFlowText(line));
+                }
+            }
+
+            if (steps.length === 0) {
+                pushStep('io', 'Read inputs');
+                pushStep('process', truncFlowText(title || 'Process data'));
+                pushStep('io', 'Display output');
+            }
+
+            return steps.slice(0, 5);
+        }
+
+        function generateProcedureFromCode(code, lang, title) {
+            if (!code || !code.trim()) {
+                return "1. Start the program execution.\n2. Read the required input values.\n3. Process the logic and display the result.\n4. Stop the program.";
+            }
+            const steps = analyzeCodeToFlowSteps(code, lang, title);
+            const lines = ["1. Start the program."];
+            let stepNo = 2;
+            steps.forEach(st => {
+                if (st.type === 'io') {
+                    lines.push(`${stepNo++}. ${st.label}.`);
+                } else if (st.type === 'decision') {
+                    const branchText = st.falseLabel
+                        ? `Check condition (${st.label.replace(/^Is\s+|\s*\?$/g, '')}): if true, ${st.trueLabel}; otherwise, ${st.falseLabel}.`
+                        : `Check condition (${st.label.replace(/^Is\s+|\s*\?$/g, '')}): if true, ${st.trueLabel}.`;
+                    lines.push(`${stepNo++}. ${branchText}`);
+                } else if (st.type === 'loop') {
+                    lines.push(`${stepNo++}. Repeat (${st.label.replace(/\?$/, '').trim()}) and perform: ${st.bodyLabel}.`);
+                } else {
+                    lines.push(`${stepNo++}. Compute / ${st.label}.`);
+                }
+            });
+            lines.push(`${stepNo}. Stop the program.`);
+            return lines.join("\n");
+        }
+
+        function generatePureSvgFlowchart(code, lang, title) {
+            const steps = analyzeCodeToFlowSteps(code, lang, title);
+            const markerDef = `<defs><marker id="farr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#000"/></marker></defs>`;
+            const cx = 290;
+            let y = 12;
+            const els = [];
+
+            const drawArrow = (x1, y1, x2, y2, labelText = "", lx = 0, ly = 0) => {
+                els.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="1.2" marker-end="url(#farr)"/>`);
+                if (labelText) {
+                    els.push(`<text x="${lx}" y="${ly}" font-family="Arial,sans-serif" font-size="8" font-weight="bold" fill="#000">${escapeHtml(labelText)}</text>`);
+                }
+            };
+
+            // START oval
+            els.push(`<rect x="${cx - 45}" y="${y}" width="90" height="24" rx="12" fill="#fff" stroke="#000" stroke-width="1.3"/>`);
+            els.push(`<text x="${cx}" y="${y + 15}" font-family="Arial,sans-serif" font-size="9" font-weight="bold" text-anchor="middle">START</text>`);
+            y += 24;
+            drawArrow(cx, y, cx, y + 14);
+            y += 14;
+
+            steps.forEach((st) => {
+                if (st.type === 'io') {
+                    els.push(`<polygon points="${cx - 88},${y} ${cx + 98},${y} ${cx + 83},${y + 28} ${cx - 103},${y + 28}" fill="#fff" stroke="#000" stroke-width="1.2"/>`);
+                    els.push(`<text x="${cx - 2}" y="${y + 17}" font-family="Arial,sans-serif" font-size="8.5" font-weight="bold" text-anchor="middle">${escapeHtml(st.label)}</text>`);
+                    y += 28;
+                    drawArrow(cx, y, cx, y + 14);
+                    y += 14;
+                } else if (st.type === 'process') {
+                    els.push(`<rect x="${cx - 95}" y="${y}" width="190" height="26" rx="2" fill="#fff" stroke="#000" stroke-width="1.2"/>`);
+                    els.push(`<text x="${cx}" y="${y + 16}" font-family="Arial,sans-serif" font-size="8.5" font-weight="bold" text-anchor="middle">${escapeHtml(st.label)}</text>`);
+                    y += 26;
+                    drawArrow(cx, y, cx, y + 14);
+                    y += 14;
+                } else if (st.type === 'decision') {
+                    const dy = y + 22;
+                    els.push(`<polygon points="${cx},${y} ${cx + 95},${dy} ${cx},${y + 44} ${cx - 95},${dy}" fill="#fff" stroke="#000" stroke-width="1.2"/>`);
+                    els.push(`<text x="${cx}" y="${dy + 3}" font-family="Arial,sans-serif" font-size="8" font-weight="bold" text-anchor="middle">${escapeHtml(st.label)}</text>`);
+
+                    const branchY = y + 58;
+                    const leftX = 115;
+                    const rightX = 465;
+
+                    // TRUE branch (Left)
+                    els.push(`<polyline points="${cx - 95},${dy} ${leftX},${dy} ${leftX},${branchY}" fill="none" stroke="#000" stroke-width="1.2" marker-end="url(#farr)"/>`);
+                    els.push(`<text x="${cx - 125}" y="${dy - 4}" font-family="Arial,sans-serif" font-size="8" font-weight="bold">YES</text>`);
+                    els.push(`<rect x="${leftX - 75}" y="${branchY}" width="150" height="24" rx="2" fill="#fff" stroke="#000" stroke-width="1.2"/>`);
+                    els.push(`<text x="${leftX}" y="${branchY + 15}" font-family="Arial,sans-serif" font-size="8" font-weight="bold" text-anchor="middle">${escapeHtml(st.trueLabel || 'True Branch')}</text>`);
+
+                    // FALSE branch (Right)
+                    if (st.falseLabel) {
+                        els.push(`<polyline points="${cx + 95},${dy} ${rightX},${dy} ${rightX},${branchY}" fill="none" stroke="#000" stroke-width="1.2" marker-end="url(#farr)"/>`);
+                        els.push(`<text x="${cx + 105}" y="${dy - 4}" font-family="Arial,sans-serif" font-size="8" font-weight="bold">NO</text>`);
+                        els.push(`<rect x="${rightX - 75}" y="${branchY}" width="150" height="24" rx="2" fill="#fff" stroke="#000" stroke-width="1.2"/>`);
+                        els.push(`<text x="${rightX}" y="${branchY + 15}" font-family="Arial,sans-serif" font-size="8" font-weight="bold" text-anchor="middle">${escapeHtml(st.falseLabel)}</text>`);
+                    } else {
+                        els.push(`<polyline points="${cx + 95},${dy} ${rightX},${dy} ${rightX},${branchY + 34} ${cx},${branchY + 34}" fill="none" stroke="#000" stroke-width="1.2"/>`);
+                        els.push(`<text x="${cx + 105}" y="${dy - 4}" font-family="Arial,sans-serif" font-size="8" font-weight="bold">NO</text>`);
+                    }
+
+                    // Merge back to center spine
+                    const mergeY = branchY + 36;
+                    els.push(`<polyline points="${leftX},${branchY + 24} ${leftX},${mergeY} ${cx},${mergeY}" fill="none" stroke="#000" stroke-width="1.2"/>`);
+                    if (st.falseLabel) {
+                        els.push(`<polyline points="${rightX},${branchY + 24} ${rightX},${mergeY} ${cx},${mergeY}" fill="none" stroke="#000" stroke-width="1.2"/>`);
+                    }
+                    drawArrow(cx, mergeY, cx, mergeY + 14);
+                    y = mergeY + 14;
+                } else if (st.type === 'loop') {
+                    const dy = y + 20;
+                    els.push(`<polygon points="${cx},${y} ${cx + 92},${dy} ${cx},${y + 40} ${cx - 92},${dy}" fill="#fff" stroke="#000" stroke-width="1.2"/>`);
+                    els.push(`<text x="${cx}" y="${dy + 3}" font-family="Arial,sans-serif" font-size="8" font-weight="bold" text-anchor="middle">${escapeHtml(st.label)}</text>`);
+
+                    // YES down to loop body
+                    drawArrow(cx, y + 40, cx, y + 54, "YES", cx + 6, y + 49);
+                    const bodyY = y + 54;
+                    els.push(`<rect x="${cx - 88}" y="${bodyY}" width="176" height="24" rx="2" fill="#fff" stroke="#000" stroke-width="1.2"/>`);
+                    els.push(`<text x="${cx}" y="${bodyY + 15}" font-family="Arial,sans-serif" font-size="8" font-weight="bold" text-anchor="middle">${escapeHtml(st.bodyLabel || 'Loop Body')}</text>`);
+
+                    // Loop-back arrow on left
+                    els.push(`<polyline points="${cx - 88},${bodyY + 12} ${cx - 135},${bodyY + 12} ${cx - 135},${dy} ${cx - 92},${dy}" fill="none" stroke="#000" stroke-width="1.2" marker-end="url(#farr)"/>`);
+
+                    // NO exits right and rejoins below loop body
+                    const exitY = bodyY + 36;
+                    els.push(`<polyline points="${cx + 92},${dy} ${cx + 145},${dy} ${cx + 145},${exitY} ${cx},${exitY}" fill="none" stroke="#000" stroke-width="1.2"/>`);
+                    els.push(`<text x="${cx + 100}" y="${dy - 4}" font-family="Arial,sans-serif" font-size="8" font-weight="bold">NO</text>`);
+                    drawArrow(cx, exitY, cx, exitY + 12);
+                    y = exitY + 12;
+                }
+            });
+
+            // STOP oval
+            els.push(`<rect x="${cx - 45}" y="${y}" width="90" height="24" rx="12" fill="#fff" stroke="#000" stroke-width="1.3"/>`);
+            els.push(`<text x="${cx}" y="${y + 15}" font-family="Arial,sans-serif" font-size="9" font-weight="bold" text-anchor="middle">STOP</text>`);
+            const totalH = y + 34;
+
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 ${totalH}" width="560" height="${Math.min(220, Math.round(totalH * 0.88))}" style="display: block; margin: 0 auto; max-width: 100%; height: auto; max-height: 220px;">${markerDef}${els.join('')}</svg>`;
         }
 
         // ==================== ASSEMBLE ZERO-PAGE-OVERFLOW DOCUMENT ====================
@@ -2444,32 +2986,47 @@
 
                 ${savedRecords.map((rec, i) => `
                     <div class="pdf-a4-page" style="font-family: 'Times New Roman', serif;">
-                        <h3 style="font-size: 13pt; font-weight: bold; margin-bottom: 8px;">${i + 1}. ${escapeHtml(rec.title)}</h3>
-                        <p style="font-weight: bold; margin-top: 8px; font-size: 11pt;">Aim:</p>
-                        <p style="margin-bottom: 6px; font-size: 10.5pt;">To write and execute a program in ${escapeHtml(rec.lang.toUpperCase())} to implement ${escapeHtml(rec.title.toLowerCase())} and verify target output.</p>
+                        <h3 style="font-size: 13pt; font-weight: bold; margin-bottom: 6px;">${i + 1}. ${escapeHtml(rec.title)}</h3>
+                        <p style="font-weight: bold; margin-top: 6px; font-size: 10.5pt;">Aim:</p>
+                        <p style="margin-bottom: 5px; font-size: 10pt;">To write and execute a program in ${escapeHtml(rec.lang.toUpperCase())} to implement ${escapeHtml(rec.title.toLowerCase())} and verify target output.</p>
 
-                        <p style="font-weight: bold; margin-top: 8px; font-size: 11pt;">Procedure / Algorithm:</p>
-                        <pre style="font-family: 'Times New Roman', serif; white-space: pre-wrap; font-size: 9.5pt; line-height: 1.4; margin-bottom: 8px;">${escapeHtml(generateProcedureFromCode(rec.code, rec.lang))}</pre>
+                        <p style="font-weight: bold; margin-top: 6px; font-size: 10.5pt;">Procedure / Algorithm:</p>
+                        <pre style="font-family: 'Times New Roman', serif; white-space: pre-wrap; font-size: 9pt; line-height: 1.35; margin-bottom: 6px;">${escapeHtml(generateProcedureFromCode(rec.code, rec.lang, rec.title))}</pre>
 
-                        <p style="font-weight: bold; margin-top: 8px; font-size: 11pt;">Flowchart:</p>
-                        <div style="padding: 6px 4px; border: 1px solid #000; text-align: center; margin: 4px auto 8px auto; width: 100%;">${generatePureSvgFlowchart()}</div>
+                        <p style="font-weight: bold; margin-top: 6px; font-size: 10.5pt;">Flowchart:</p>
+                        <div style="padding: 6px 4px; border: 1px solid #000; text-align: center; margin: 4px auto 6px auto; width: 100%;">${generatePureSvgFlowchart(rec.code, rec.lang, rec.title)}</div>
 
-                        <p style="font-weight: bold; margin-top: 8px; font-size: 11pt;">Program Code:</p>
-                        <pre style="background: transparent; padding: 8px; font-size: 8.5pt; border: 1px solid #000; white-space: pre-wrap; font-family: 'Courier New', monospace; max-height: 200px; overflow: hidden;">${escapeHtml(rec.code)}</pre>
+                        <p style="font-weight: bold; margin-top: 6px; font-size: 10.5pt;">Program Code:</p>
+                        <pre style="background: transparent; padding: 7px; font-size: 8.2pt; border: 1px solid #000; white-space: pre-wrap; font-family: 'Courier New', monospace; max-height: 175px; overflow: hidden;">${escapeHtml(rec.code)}</pre>
 
-                        <p style="font-weight: bold; margin-top: 8px; font-size: 11pt;">Output:</p>
-                        <pre style="background: transparent; padding: 8px; font-size: 8.5pt; border: 1px solid #000; white-space: pre-wrap; font-family: 'Courier New', monospace; max-height: 80px; overflow: hidden;">${escapeHtml(rec.output)}</pre>
+                        <p style="font-weight: bold; margin-top: 6px; font-size: 10.5pt;">Output:</p>
+                        <pre style="background: transparent; padding: 7px; font-size: 8.2pt; border: 1px solid #000; white-space: pre-wrap; font-family: 'Courier New', monospace; max-height: 68px; overflow: hidden;">${escapeHtml(rec.output)}</pre>
 
-                        <p style="font-weight: bold; margin-top: 8px; font-size: 11pt;">Result:</p>
-                        <p style="margin-bottom: 15px; font-size: 10.5pt;">Thus, the program was executed successfully and the output was verified.</p>
+                        <p style="font-weight: bold; margin-top: 6px; font-size: 10.5pt;">Result:</p>
+                        <p style="margin-bottom: 10px; font-size: 10pt;">Thus, the program was executed successfully and the output was verified.</p>
                         <div class="record-footer">Student Name: ${sName} | Register No: ${sReg} | Completed: ${escapeHtml(rec.date)}</div>
                     </div>
                 `).join('')}
             `;
         }
 
-        async function downloadDirectPDF() {
+        function downloadDirectPDF() {
             if (!savedRecords.length) { showToast("Please save at least one completed program before downloading the record!"); return; }
+
+            if (!customUniversityLogo) {
+                updateUniversityLogoUI();
+                document.getElementById('pdfLogoModal').classList.remove('hidden');
+                return;
+            }
+            proceedPdfGeneration(false);
+        }
+
+        async function proceedPdfGeneration(allowDefault) {
+            if (!allowDefault && !customUniversityLogo) {
+                showToast("Please upload your downloaded University Logo image first.", "error");
+                return;
+            }
+            closePdfLogoModal();
 
             const downloadBtn = document.getElementById('downloadPdfBtn');
             downloadBtn.disabled = true;
