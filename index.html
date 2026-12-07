@@ -239,12 +239,12 @@
 
             <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                 <div class="flex items-center gap-3">
-                    <div id="facultyLogoPreviewBox" style="width: 110px; height: 42px; border: 1px solid var(--border-color); border-radius: 6px; background: #f8fafc; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 3px;">
-                        <span style="font-size: 10px; color: #64748b;">Default SVG Logo</span>
+                    <div id="facultyLogoPreviewBox" style="width: 120px; height: 42px; border: 1px solid var(--border-color); border-radius: 6px; background: #ffffff; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 3px;">
+                        <img src="./assets/aistudio/HITS_LOGO_2021_47293b08.jpg" alt="Official HITS Logo" style="max-height: 36px; max-width: 112px; object-fit: contain;">
                     </div>
                     <div>
-                        <div style="font-size: 12px; font-weight: 700; color: #1e293b;">Official University Logo (For PDF Lab Record)</div>
-                        <p style="font-size: 10.5px; color: #64748b;">Download the official HITS logo below or upload your logo image (.png/.jpg) for the PDF header.</p>
+                        <div style="font-size: 12px; font-weight: 700; color: #1e293b;">Official University Logo (Included Automatically in Student PDF &amp; Watermark)</div>
+                        <p style="font-size: 10.5px; color: #64748b;">Download the official HITS logo here or upload a custom logo override for PDF headers &amp; watermarks.</p>
                     </div>
                 </div>
                 <div class="flex gap-2 items-center" style="flex-wrap: wrap;">
@@ -511,62 +511,6 @@
         </div>
     </div>
 
-    <!-- MODAL: UNIVERSITY LOGO FOR PDF RECORD -->
-    <div id="pdfLogoModal" class="modal-overlay hidden">
-        <div class="modal-content" style="max-width: 500px;">
-            <div class="flex justify-between items-center" style="margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                <div>
-                    <h3 style="font-size: 16px; font-weight: 700; color: #0f172a;">
-                        <i class="fa-solid fa-building-columns" style="color: var(--primary);"></i> Attach Official University Logo
-                    </h3>
-                    <p style="font-size: 11px; color: #64748b;">Upload the downloaded university logo image so your printed PDF record has the official header.</p>
-                </div>
-                <button type="button" onclick="closePdfLogoModal()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b;">&times;</button>
-            </div>
-
-            <div class="flex flex-col gap-3">
-                <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <div class="flex items-center gap-3" style="flex: 1; min-width: 210px;">
-                        <img src="./assets/aistudio/HITS_LOGO_2021_47293b08.jpg" alt="HITS Official Logo" style="height: 36px; max-width: 150px; object-fit: contain; background: #fff; border: 1px solid #e2e8f0; border-radius: 5px; padding: 2px 4px;">
-                        <div>
-                            <div style="font-size: 11.5px; font-weight: 700; color: #0f172a;">Step 1: Download Official Logo</div>
-                            <div style="font-size: 10px; color: #64748b;">Save HITS_University_Logo.jpg to your device</div>
-                        </div>
-                    </div>
-                    <button type="button" onclick="downloadOfficialHitsLogo()" class="btn btn-primary" style="font-size: 11.5px; padding: 6px 12px;">
-                        <i class="fa-solid fa-download"></i> Download Logo
-                    </button>
-                </div>
-
-                <div id="modalLogoDropPreview" onclick="document.getElementById('modalLogoFileInput').click()" style="border: 2px dashed #cbd5e1; border-radius: 10px; background: #f8fafc; padding: 18px; text-align: center; cursor: pointer;">
-                    <i class="fa-solid fa-cloud-arrow-up" style="font-size: 26px; color: var(--primary); margin-bottom: 6px;"></i>
-                    <p style="font-size: 13px; font-weight: 600; color: #1e293b;">Step 2: Click to Upload Downloaded Logo Image</p>
-                    <p style="font-size: 11px; color: #64748b; margin-top: 2px;">Supports PNG, JPG, JPEG, WEBP, SVG</p>
-                </div>
-                <input type="file" id="modalLogoFileInput" accept="image/*" onchange="handleUniversityLogoUpload(event)" class="hidden">
-
-                <div id="modalLogoActiveBox" class="hidden" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 10px; text-align: center;">
-                    <p style="font-size: 11px; font-weight: 700; color: #166534; margin-bottom: 6px;">
-                        <i class="fa-solid fa-circle-check"></i> Uploaded University Logo Preview:
-                    </p>
-                    <img id="modalLogoPreviewImg" src="" alt="University Logo Preview" style="max-height: 75px; max-width: 100%; object-fit: contain; margin: 0 auto; display: block;">
-                </div>
-
-                <div class="flex justify-between items-center" style="margin-top: 8px; border-top: 1px solid var(--border-color); padding-top: 12px; flex-wrap: wrap; gap: 8px;">
-                    <button type="button" onclick="proceedPdfGeneration(true)" class="btn btn-secondary" style="font-size: 12px;">
-                        Use Default Logo &amp; Download
-                    </button>
-                    <div class="flex gap-2">
-                        <button type="button" onclick="closePdfLogoModal()" class="btn btn-secondary" style="font-size: 12px;">Cancel</button>
-                        <button id="modalProceedPdfBtn" type="button" onclick="proceedPdfGeneration(false)" class="btn btn-success" style="font-size: 12px;" disabled>
-                            <i class="fa-solid fa-file-arrow-down"></i> Generate PDF with Logo
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- STUDENT PORTAL -->
     <div id="studentPortalView" class="hidden">
         <div id="studentAuthModal" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 15px;">
@@ -612,19 +556,6 @@
                     <p style="font-size: 12px; color: #64748b;" id="stStudentIdentity">Logged in as: Student</p>
                 </div>
                 <div class="flex gap-2 items-center" style="flex-wrap: wrap;">
-                    <input type="file" id="studentLogoFileInput" accept="image/*" onchange="handleUniversityLogoUpload(event)" class="hidden">
-                    <div id="studentLogoStatusPill" class="flex items-center gap-2" style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 7px; padding: 4px 8px;">
-                        <img id="studentLogoThumb" src="" alt="Logo" class="hidden" style="height: 22px; max-width: 70px; object-fit: contain;">
-                        <button type="button" onclick="downloadOfficialHitsLogo()" class="btn btn-secondary" style="font-size: 11.5px; padding: 5px 10px;" title="Download official HITS logo image">
-                            <i class="fa-solid fa-download" style="color: var(--primary);"></i> Download Logo
-                        </button>
-                        <button type="button" onclick="document.getElementById('studentLogoFileInput').click()" class="btn btn-secondary" style="font-size: 11.5px; padding: 5px 10px;">
-                            <i class="fa-solid fa-image" style="color: var(--primary);"></i> <span id="studentLogoBtnLabel">Upload Logo (PDF)</span>
-                        </button>
-                        <button id="studentClearLogoBtn" type="button" onclick="clearCustomUniversityLogo()" class="btn btn-danger hidden" style="font-size: 11px; padding: 4px 7px;" title="Remove custom logo">
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
-                    </div>
                     <button id="headerBackToAdminBtn" type="button" onclick="returnToAdmin()" class="btn btn-secondary hidden" style="font-size: 12px; padding: 9px 14px;">
                         <i class="fa-solid fa-arrow-left"></i> Faculty Admin
                     </button>
@@ -1018,40 +949,41 @@
             document.body.removeChild(ta);
         }
 
+        const OFFICIAL_HITS_LOGO_PATH = './assets/aistudio/HITS_LOGO_2021_47293b08.jpg';
         let customUniversityLogo = localStorage.getItem('hits_custom_university_logo') || '';
+        let cachedOfficialLogoDataUrl = '';
+
+        async function ensureOfficialHitsLogoDataUrl() {
+            if (customUniversityLogo) return customUniversityLogo;
+            if (cachedOfficialLogoDataUrl) return cachedOfficialLogoDataUrl;
+            try {
+                const resp = await fetch(OFFICIAL_HITS_LOGO_PATH);
+                if (!resp.ok) throw new Error('Logo fetch failed');
+                const blob = await resp.blob();
+                cachedOfficialLogoDataUrl = await new Promise((resolve, reject) => {
+                    const fr = new FileReader();
+                    fr.onload = () => resolve(fr.result);
+                    fr.onerror = reject;
+                    fr.readAsDataURL(blob);
+                });
+                return cachedOfficialLogoDataUrl;
+            } catch (err) {
+                return OFFICIAL_HITS_LOGO_PATH;
+            }
+        }
 
         function updateUniversityLogoUI() {
             const facultyBox = document.getElementById('facultyLogoPreviewBox');
             const facultyClear = document.getElementById('facultyClearLogoBtn');
-            const stThumb = document.getElementById('studentLogoThumb');
-            const stLabel = document.getElementById('studentLogoBtnLabel');
-            const stClear = document.getElementById('studentClearLogoBtn');
-            const modalActiveBox = document.getElementById('modalLogoActiveBox');
-            const modalImg = document.getElementById('modalLogoPreviewImg');
-            const modalProceedBtn = document.getElementById('modalProceedPdfBtn');
 
             if (customUniversityLogo) {
-                if (facultyBox) facultyBox.innerHTML = `<img src="${customUniversityLogo}" alt="University Logo" style="max-height: 36px; max-width: 104px; object-fit: contain;">`;
+                if (facultyBox) facultyBox.innerHTML = `<img src="${customUniversityLogo}" alt="Custom University Logo" style="max-height: 36px; max-width: 112px; object-fit: contain;">`;
                 if (facultyClear) facultyClear.classList.remove('hidden');
-                if (stThumb) { stThumb.src = customUniversityLogo; stThumb.classList.remove('hidden'); }
-                if (stLabel) stLabel.textContent = "Change Logo";
-                if (stClear) stClear.classList.remove('hidden');
-                if (modalActiveBox) modalActiveBox.classList.remove('hidden');
-                if (modalImg) modalImg.src = customUniversityLogo;
-                if (modalProceedBtn) modalProceedBtn.disabled = false;
             } else {
-                if (facultyBox) facultyBox.innerHTML = `<span style="font-size: 10px; color: #64748b;">Default SVG Logo</span>`;
+                if (facultyBox) facultyBox.innerHTML = `<img src="${OFFICIAL_HITS_LOGO_PATH}" alt="Official HITS Logo" style="max-height: 36px; max-width: 112px; object-fit: contain;">`;
                 if (facultyClear) facultyClear.classList.add('hidden');
-                if (stThumb) { stThumb.src = ""; stThumb.classList.add('hidden'); }
-                if (stLabel) stLabel.textContent = "Upload Logo (PDF)";
-                if (stClear) stClear.classList.add('hidden');
-                if (modalActiveBox) modalActiveBox.classList.add('hidden');
-                if (modalImg) modalImg.src = "";
-                if (modalProceedBtn) modalProceedBtn.disabled = true;
             }
         }
-
-        const OFFICIAL_HITS_LOGO_PATH = './assets/aistudio/HITS_LOGO_2021_47293b08.jpg';
 
         async function downloadOfficialHitsLogo() {
             try {
@@ -1066,7 +998,7 @@
                 a.click();
                 document.body.removeChild(a);
                 setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
-                showToast("Official HITS logo downloaded! Now upload it using 'Upload Logo (PDF)'.", "success");
+                showToast("Official HITS logo downloaded (HITS_University_Logo.jpg).", "success");
             } catch (err) {
                 const a = document.createElement('a');
                 a.href = OFFICIAL_HITS_LOGO_PATH;
@@ -1089,7 +1021,6 @@
             const reader = new FileReader();
             reader.onload = function(evt) {
                 const rawUrl = evt.target.result;
-                // Keep SVG directly; raster images get neatly scaled for crisp PDF & fast storage
                 if (file.type === 'image/svg+xml') {
                     saveCustomUniversityLogo(rawUrl);
                     return;
@@ -1127,58 +1058,85 @@
                 showToast("Logo loaded for this session (image too large for permanent cache).", "info");
             }
             updateUniversityLogoUI();
-            showToast("University logo uploaded and ready for PDF!", "success");
+            showToast("Custom university logo uploaded for PDF headers & watermarks!", "success");
         }
 
         function clearCustomUniversityLogo() {
             customUniversityLogo = '';
             localStorage.removeItem('hits_custom_university_logo');
             updateUniversityLogoUI();
-            showToast("Custom university logo removed. Default emblem will be used.", "info");
+            showToast("Custom logo removed. Official HITS logo will be used.", "info");
         }
 
-        function closePdfLogoModal() {
-            document.getElementById('pdfLogoModal').classList.add('hidden');
+        function getActiveCollegeLogoSrc() {
+            return customUniversityLogo || cachedOfficialLogoDataUrl || OFFICIAL_HITS_LOGO_PATH;
         }
 
         function getCollegeLogoHtml() {
-            if (customUniversityLogo) {
-                return `
-                <div style="width: 100%; text-align: center; margin: 0 auto 12px auto;">
-                    <img src="${customUniversityLogo}" alt="University Logo" style="max-height: 85px; max-width: 440px; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto;" />
-                </div>`;
-            }
+            const logoSrc = getActiveCollegeLogoSrc();
             return `
-            <div style="width: 100%; text-align: center; margin: 0 auto 10px auto;">
-                <table style="margin: 0 auto; border-collapse: collapse; border: none; text-align: left;">
-                    <tr>
-                        <td style="vertical-align: middle; padding-right: 12px; border: none;">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="48" height="48">
-                                <g transform="translate(60, 60)">
-                                    <rect x="-8" y="-56" width="16" height="112" rx="3" fill="#f97316"/>
-                                    <rect x="-8" y="-56" width="16" height="112" rx="3" fill="#f97316" transform="rotate(30)"/>
-                                    <rect x="-8" y="-56" width="16" height="112" rx="3" fill="#f97316" transform="rotate(60)"/>
-                                    <rect x="-8" y="-56" width="16" height="112" rx="3" fill="#f97316" transform="rotate(90)"/>
-                                    <rect x="-8" y="-56" width="16" height="112" rx="3" fill="#f97316" transform="rotate(120)"/>
-                                    <rect x="-8" y="-56" width="16" height="112" rx="3" fill="#f97316" transform="rotate(150)"/>
-                                    <circle cx="0" cy="0" r="48" fill="#f97316"/>
-                                    <circle cx="0" cy="0" r="42" fill="#006837"/>
-                                    <circle cx="0" cy="0" r="41" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3,3"/>
-                                    <circle cx="0" cy="0" r="27" fill="#f97316" stroke="#ffffff" stroke-width="1.5"/>
-                                    <path d="M -7 -14 Q 0 -20 5 -12 Q 10 -4 6 4 Q 2 12 -4 14 Q -12 6 -7 -14 Z" fill="#ffffff" opacity="0.95"/>
-                                    <text x="0" y="21" font-family="'Arial', sans-serif" font-size="6.5" font-weight="900" fill="#ffffff" text-anchor="middle">ESTD. 1985</text>
-                                </g>
-                            </svg>
-                        </td>
-                        <td style="vertical-align: middle; border: none;">
-                            <div style="font-family: 'Arial Black', Arial, sans-serif; font-size: 26px; font-weight: 900; color: #000000; letter-spacing: 0.5px; line-height: 1;">HINDUSTAN</div>
-                            <div style="font-family: 'Arial', sans-serif; font-size: 10px; font-weight: 800; color: #000000; letter-spacing: 0.8px; margin-top: 3px;">INSTITUTE OF TECHNOLOGY &amp; SCIENCE</div>
-                            <div style="font-family: 'Arial', sans-serif; font-size: 9px; font-weight: 700; color: #000000; letter-spacing: 0.5px; margin-top: 2px;">(DEEMED TO BE UNIVERSITY)</div>
-                        </td>
-                    </tr>
-                </table>
-            </div>
-            `;
+            <div style="width: 100%; text-align: center; margin: 0 auto 12px auto;">
+                <img src="${logoSrc}" alt="Hindustan Institute of Technology &amp; Science Logo" style="max-height: 85px; max-width: 460px; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto;" />
+            </div>`;
+        }
+
+        async function buildWatermarkPngDataUrl(logoSrc) {
+            const cw = 900, ch = 900;
+            const canvas = document.createElement('canvas');
+            canvas.width = cw;
+            canvas.height = ch;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, cw, ch);
+
+            const drawRotated = (imgEl) => {
+                ctx.save();
+                ctx.translate(cw / 2, ch / 2);
+                ctx.rotate(-28 * Math.PI / 180);
+                ctx.globalAlpha = 0.16;
+
+                if (imgEl && imgEl.width && imgEl.height) {
+                    const maxW = 760, maxH = 240;
+                    const ratio = Math.min(maxW / imgEl.width, maxH / imgEl.height, 1);
+                    const dw = Math.round(imgEl.width * ratio);
+                    const dh = Math.round(imgEl.height * ratio);
+
+                    // Strip solid white background so watermark remains cleanly transparent over text
+                    const tmp = document.createElement('canvas');
+                    tmp.width = dw;
+                    tmp.height = dh;
+                    const tctx = tmp.getContext('2d');
+                    tctx.drawImage(imgEl, 0, 0, dw, dh);
+                    try {
+                        const imgData = tctx.getImageData(0, 0, dw, dh);
+                        const d = imgData.data;
+                        for (let i = 0; i < d.length; i += 4) {
+                            if (d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232) {
+                                d[i + 3] = 0;
+                            }
+                        }
+                        tctx.putImageData(imgData, 0, 0);
+                    } catch (e) {}
+                    ctx.drawImage(tmp, -dw / 2, -dh / 2 - 22, dw, dh);
+                }
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 26px "Times New Roman", Georgia, serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('HINDUSTAN INSTITUTE OF TECHNOLOGY & SCIENCE', 0, 125);
+                ctx.font = 'bold 20px "Times New Roman", Georgia, serif';
+                ctx.fillText('OFFICIAL PRACTICAL LAB RECORD', 0, 158);
+                ctx.restore();
+                return canvas.toDataURL('image/png');
+            };
+
+            return await new Promise((resolve) => {
+                if (!logoSrc) { resolve(drawRotated(null)); return; }
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(drawRotated(img));
+                img.onerror = () => resolve(drawRotated(null));
+                img.src = logoSrc;
+            });
         }
 
         // ==================== STATE MANAGEMENT ====================
@@ -2901,7 +2859,7 @@
                     <h2 style="font-size: 16pt; font-weight: bold; margin-top: 15px;">${cCode} – ${cName}</h2>
                     <p style="font-size: 13pt; font-weight: bold; margin-top: 10px;">Integrated Practical Lab Record</p>
 
-                    <div style="border: 2px solid #000; padding: 24px 32px; margin: 80px auto 0 auto; width: 460px; text-align: left; line-height: 2.2; font-size: 12.5pt; font-weight: bold;">
+                    <div style="border: 2px solid #000; padding: 24px 32px; margin: 80px auto 0 auto; width: 460px; text-align: left; line-height: 2.2; font-size: 12.5pt; font-weight: bold; background: rgba(255,255,255,0.85);">
                         <p style="margin:0;">Name &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ${sName}</p>
                         <p style="margin:0;">Register No &nbsp;&nbsp;&nbsp;: ${sReg}</p>
                         <p style="margin:0;">Degree &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ${getDegreeShort()}</p>
@@ -2934,9 +2892,9 @@
 
                 <div class="pdf-a4-page" style="font-family: 'Times New Roman', serif;">
                     <h2 style="text-align: center; font-size: 14pt; font-weight: bold; margin-top: 15px; margin-bottom: 25px;">${cName} – RECORD INDEX</h2>
-                    <table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 10pt;" border="1">
+                    <table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 10pt; background: transparent;" border="1">
                         <thead>
-                            <tr style="background: #f1f5f9;">
+                            <tr style="background: rgba(241, 245, 249, 0.72);">
                                 <th style="padding: 9px; width: 8%; text-align: center;">S.NO</th>
                                 <th style="padding: 9px; width: 16%; text-align: center;">DATE</th>
                                 <th style="padding: 9px; text-align: left;">NAME OF THE EXPERIMENT</th>
@@ -2960,9 +2918,9 @@
 
                 <div class="pdf-a4-page" style="font-family: 'Times New Roman', serif;">
                     <h2 style="text-align: center; font-size: 14pt; font-weight: bold; margin-top: 15px; margin-bottom: 25px;">STAFF EVALUATION SHEET</h2>
-                    <table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 9.5pt;" border="1">
+                    <table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 9.5pt; background: transparent;" border="1">
                         <thead>
-                            <tr style="background: #f1f5f9;">
+                            <tr style="background: rgba(241, 245, 249, 0.72);">
                                 <th style="padding: 8px; width: 8%; text-align: center;">S.NO</th>
                                 <th style="padding: 8px; text-align: left;">PROGRAM TITLE</th>
                                 <th style="padding: 8px; width: 12%; text-align: center;">AIM (2)</th>
@@ -2994,7 +2952,7 @@
                         <pre style="font-family: 'Times New Roman', serif; white-space: pre-wrap; font-size: 9pt; line-height: 1.35; margin-bottom: 6px;">${escapeHtml(generateProcedureFromCode(rec.code, rec.lang, rec.title))}</pre>
 
                         <p style="font-weight: bold; margin-top: 6px; font-size: 10.5pt;">Flowchart:</p>
-                        <div style="padding: 6px 4px; border: 1px solid #000; text-align: center; margin: 4px auto 6px auto; width: 100%;">${generatePureSvgFlowchart(rec.code, rec.lang, rec.title)}</div>
+                        <div style="padding: 6px 4px; border: 1px solid #000; text-align: center; margin: 4px auto 6px auto; width: 100%; background: rgba(255,255,255,0.65);">${generatePureSvgFlowchart(rec.code, rec.lang, rec.title)}</div>
 
                         <p style="font-weight: bold; margin-top: 6px; font-size: 10.5pt;">Program Code:</p>
                         <pre style="background: transparent; padding: 7px; font-size: 8.2pt; border: 1px solid #000; white-space: pre-wrap; font-family: 'Courier New', monospace; max-height: 175px; overflow: hidden;">${escapeHtml(rec.code)}</pre>
@@ -3012,25 +2970,15 @@
 
         function downloadDirectPDF() {
             if (!savedRecords.length) { showToast("Please save at least one completed program before downloading the record!"); return; }
-
-            if (!customUniversityLogo) {
-                updateUniversityLogoUI();
-                document.getElementById('pdfLogoModal').classList.remove('hidden');
-                return;
-            }
-            proceedPdfGeneration(false);
+            proceedPdfGeneration();
         }
 
-        async function proceedPdfGeneration(allowDefault) {
-            if (!allowDefault && !customUniversityLogo) {
-                showToast("Please upload your downloaded University Logo image first.", "error");
-                return;
-            }
-            closePdfLogoModal();
-
+        async function proceedPdfGeneration() {
             const downloadBtn = document.getElementById('downloadPdfBtn');
             downloadBtn.disabled = true;
             downloadBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Generating PDF...`;
+
+            await ensureOfficialHitsLogoDataUrl();
 
             const c = getActiveCourse();
             const mount = document.getElementById('pdfMountContainer');
@@ -3040,7 +2988,13 @@
             mount.style.zIndex = "999999";
             mount.style.opacity = "1";
 
-            await new Promise(r => setTimeout(r, 300));
+            // Ensure all header logo images are fully loaded & decoded before html2canvas snapshot
+            const imgs = Array.from(printContainer.querySelectorAll('img'));
+            await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => {
+                img.onload = res;
+                img.onerror = res;
+            })));
+            await new Promise(r => setTimeout(r, 250));
 
             const opt = {
                 margin: 0,
@@ -3052,8 +3006,23 @@
             };
 
             try {
-                await html2pdf().set(opt).from(printContainer).save();
-                showToast("Lab record PDF downloaded successfully!", "success");
+                const watermarkPng = await buildWatermarkPngDataUrl(getActiveCollegeLogoSrc());
+                const worker = html2pdf().set(opt).from(printContainer).toPdf();
+                const pdf = await worker.get('pdf');
+                const totalPages = pdf.internal.getNumberOfPages();
+                const pageW = pdf.internal.pageSize.getWidth();
+                const pageH = pdf.internal.pageSize.getHeight();
+                const wmSize = 440;
+                const wmX = (pageW - wmSize) / 2;
+                const wmY = (pageH - wmSize) / 2;
+
+                for (let p = 1; p <= totalPages; p++) {
+                    pdf.setPage(p);
+                    pdf.addImage(watermarkPng, 'PNG', wmX, wmY, wmSize, wmSize);
+                }
+
+                pdf.save(opt.filename);
+                showToast("Lab record PDF downloaded with college logo & watermark on every page!", "success");
             } catch (err) {
                 showToast("Error during PDF download: " + err.message);
             } finally {
