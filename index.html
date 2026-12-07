@@ -1075,69 +1075,12 @@
         function getCollegeLogoHtml() {
             const logoSrc = getActiveCollegeLogoSrc();
             return `
-            <div style="width: 100%; text-align: center; margin: 0 auto 12px auto;">
-                <img src="${logoSrc}" alt="Hindustan Institute of Technology &amp; Science Logo" style="max-height: 85px; max-width: 460px; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto;" />
+            <div style="width: 100%; text-align: center; margin: 0 auto 18px auto;">
+                <img src="${logoSrc}" alt="Hindustan Institute of Technology &amp; Science Logo" style="max-height: 140px; max-width: 640px; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto;" />
             </div>`;
         }
 
-        async function buildWatermarkPngDataUrl(logoSrc) {
-            const cw = 900, ch = 900;
-            const canvas = document.createElement('canvas');
-            canvas.width = cw;
-            canvas.height = ch;
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, cw, ch);
 
-            const drawRotated = (imgEl) => {
-                ctx.save();
-                ctx.translate(cw / 2, ch / 2);
-                ctx.rotate(-28 * Math.PI / 180);
-                ctx.globalAlpha = 0.16;
-
-                if (imgEl && imgEl.width && imgEl.height) {
-                    const maxW = 760, maxH = 240;
-                    const ratio = Math.min(maxW / imgEl.width, maxH / imgEl.height, 1);
-                    const dw = Math.round(imgEl.width * ratio);
-                    const dh = Math.round(imgEl.height * ratio);
-
-                    // Strip solid white background so watermark remains cleanly transparent over text
-                    const tmp = document.createElement('canvas');
-                    tmp.width = dw;
-                    tmp.height = dh;
-                    const tctx = tmp.getContext('2d');
-                    tctx.drawImage(imgEl, 0, 0, dw, dh);
-                    try {
-                        const imgData = tctx.getImageData(0, 0, dw, dh);
-                        const d = imgData.data;
-                        for (let i = 0; i < d.length; i += 4) {
-                            if (d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232) {
-                                d[i + 3] = 0;
-                            }
-                        }
-                        tctx.putImageData(imgData, 0, 0);
-                    } catch (e) {}
-                    ctx.drawImage(tmp, -dw / 2, -dh / 2 - 22, dw, dh);
-                }
-
-                ctx.fillStyle = '#0f172a';
-                ctx.font = 'bold 26px "Times New Roman", Georgia, serif';
-                ctx.textAlign = 'center';
-                ctx.fillText('HINDUSTAN INSTITUTE OF TECHNOLOGY & SCIENCE', 0, 125);
-                ctx.font = 'bold 20px "Times New Roman", Georgia, serif';
-                ctx.fillText('OFFICIAL PRACTICAL LAB RECORD', 0, 158);
-                ctx.restore();
-                return canvas.toDataURL('image/png');
-            };
-
-            return await new Promise((resolve) => {
-                if (!logoSrc) { resolve(drawRotated(null)); return; }
-                const img = new Image();
-                img.crossOrigin = 'anonymous';
-                img.onload = () => resolve(drawRotated(img));
-                img.onerror = () => resolve(drawRotated(null));
-                img.src = logoSrc;
-            });
-        }
 
         // ==================== STATE MANAGEMENT ====================
         const defaultCourse = {
@@ -3006,23 +2949,8 @@
             };
 
             try {
-                const watermarkPng = await buildWatermarkPngDataUrl(getActiveCollegeLogoSrc());
-                const worker = html2pdf().set(opt).from(printContainer).toPdf();
-                const pdf = await worker.get('pdf');
-                const totalPages = pdf.internal.getNumberOfPages();
-                const pageW = pdf.internal.pageSize.getWidth();
-                const pageH = pdf.internal.pageSize.getHeight();
-                const wmSize = 440;
-                const wmX = (pageW - wmSize) / 2;
-                const wmY = (pageH - wmSize) / 2;
-
-                for (let p = 1; p <= totalPages; p++) {
-                    pdf.setPage(p);
-                    pdf.addImage(watermarkPng, 'PNG', wmX, wmY, wmSize, wmSize);
-                }
-
-                pdf.save(opt.filename);
-                showToast("Lab record PDF downloaded with college logo & watermark on every page!", "success");
+                await html2pdf().set(opt).from(printContainer).save();
+                showToast("Lab record PDF downloaded successfully!", "success");
             } catch (err) {
                 showToast("Error during PDF download: " + err.message);
             } finally {
