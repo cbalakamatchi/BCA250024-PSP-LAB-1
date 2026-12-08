@@ -182,8 +182,8 @@
                 <button type="button" onclick="copyGeneratedUrl()" class="btn btn-primary" style="background: #059669; white-space: nowrap;">
                     <i class="fa-solid fa-copy"></i> Copy Link
                 </button>
-                <button id="shortenIsGdBtn" type="button" onclick="shortenGeneratedUrlWithIsGd()" class="btn btn-secondary" style="white-space: nowrap;" title="Shorten further using is.gd">
-                    <i class="fa-solid fa-compress"></i> Shorten (is.gd)
+                <button id="shortenUrlBtn" type="button" onclick="shortenGeneratedUrl()" class="btn btn-secondary" style="white-space: nowrap;" title="Shorten URL with da.gd / clck.ru">
+                    <i class="fa-solid fa-compress"></i> Shorten URL
                 </button>
             </div>
             <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed #a7f3d0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
@@ -1868,11 +1868,17 @@
 
             if (!finalUrl) {
                 const compressed = safeCompress(payload);
-                finalUrl = `${baseUrl}?data=${encodeURIComponent(compressed)}`;
-                if (appsScriptUrl) {
-                    hintText += ' (Redeploy updated Apps Script Code.gs for ultra-short ?c= links, or click Shorten (is.gd)).';
+                const fullDataUrl = `${baseUrl}?data=${encodeURIComponent(compressed)}`;
+                const quickShort = await shortenUrlFast(fullDataUrl);
+                if (quickShort) {
+                    finalUrl = quickShort;
+                    modeBadge = 'Short Link -> GitHub';
+                    hintText = `${hintText} Shortened automatically from your GitHub Pages link.`;
                 } else {
-                    hintText += ' (Connect Google Apps Script or click Shorten (is.gd) for an even shorter URL.)';
+                    finalUrl = fullDataUrl;
+                    hintText += appsScriptUrl
+                        ? ' (Redeploy updated Apps Script Code.gs for ultra-short ?c= GitHub links.)'
+                        : ' (Connect Google Apps Script for native ?c= short GitHub links.)';
                 }
             }
 
@@ -1894,63 +1900,57 @@
             generateAndCopyStudentLink();
         }
 
-        function shortenGeneratedUrlWithIsGd() {
+        async function shortenUrlFast(longUrl) {
+            const providers = [
+                `https://da.gd/s?url=${encodeURIComponent(longUrl)}`,
+                `https://clck.ru/--?url=${encodeURIComponent(longUrl)}`
+            ];
+            for (const endpoint of providers) {
+                try {
+                    const controller = new AbortController();
+                    const tid = setTimeout(() => controller.abort(), 5000);
+                    const res = await fetch(endpoint, { signal: controller.signal });
+                    clearTimeout(tid);
+                    if (res.ok) {
+                        const text = (await res.text()).trim();
+                        if (/^https?:\/\/\S+$/i.test(text) && text.length < 70) {
+                            return text;
+                        }
+                    }
+                } catch (err) {
+                    // Try next provider
+                }
+            }
+            return '';
+        }
+
+        async function shortenGeneratedUrl() {
             const input = document.getElementById('generatedStudentUrlInput');
             const longUrl = input.value.trim();
             if (!longUrl) return;
-            if (longUrl.startsWith('https://is.gd/')) {
+            if (/^https?:\/\/(da\.gd|clck\.ru|is\.gd|tinyurl\.com)\//i.test(longUrl)) {
                 copyTextToClipboard(longUrl);
-                showToast("Short URL copied!", "success");
+                showToast("Short URL already active and copied!", "success");
                 return;
             }
 
-            const btn = document.getElementById('shortenIsGdBtn');
+            const btn = document.getElementById('shortenUrlBtn');
             const orig = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Shortening...`;
 
-            const cbName = 'hitsIsGdCb_' + Date.now();
-            const script = document.createElement('script');
-            let done = false;
+            const shortUrl = await shortenUrlFast(longUrl);
+            btn.disabled = false;
+            btn.innerHTML = orig;
 
-            const cleanup = () => {
-                delete window[cbName];
-                if (script.parentNode) script.parentNode.removeChild(script);
-                btn.disabled = false;
-                btn.innerHTML = orig;
-            };
-
-            const timer = setTimeout(() => {
-                if (done) return;
-                done = true;
-                cleanup();
-                showToast("is.gd shortener timed out. Try again or use the GitHub ?c= short link.", "error");
-            }, 6000);
-
-            window[cbName] = (data) => {
-                if (done) return;
-                done = true;
-                clearTimeout(timer);
-                cleanup();
-                if (data && data.shorturl) {
-                    input.value = data.shorturl;
-                    document.getElementById('generatedLinkModeBadge').textContent = 'Short URL (is.gd -> GitHub)';
-                    copyTextToClipboard(data.shorturl);
-                    showToast("Shortened link ready & copied: " + data.shorturl, "success");
-                } else {
-                    showToast((data && data.errormessage) || "Unable to shorten URL with is.gd.", "error");
-                }
-            };
-
-            script.src = `https://is.gd/create.php?format=json&callback=${cbName}&url=${encodeURIComponent(longUrl)}`;
-            script.onerror = () => {
-                if (done) return;
-                done = true;
-                clearTimeout(timer);
-                cleanup();
-                showToast("Could not reach is.gd shortener.", "error");
-            };
-            document.head.appendChild(script);
+            if (shortUrl) {
+                input.value = shortUrl;
+                document.getElementById('generatedLinkModeBadge').textContent = 'Short Link -> GitHub';
+                copyTextToClipboard(shortUrl);
+                showToast("Shortened link ready & copied: " + shortUrl, "success");
+            } else {
+                showToast("URL shortener services are currently unreachable. Please use the ?c= GitHub short link or full GitHub URL.", "error");
+            }
         }
 
         function copyGeneratedUrl() {
