@@ -177,11 +177,6 @@ function setupAllSheets() {
         ["LAB", "CRIT_DOC", "Comments & Documentation", "Clear comments and logic explanation", 1, "DOCUMENTATION", 3],
         ["LAB", "CRIT_OUTPUT", "Output & Test Accuracy", "Passes required test cases without specifier error", 3, "OUTPUT_TESTS", 4]
       ]
-    },
-    {
-      name: "CourseLinks",
-      headers: ["Short ID", "Course Code", "Course Name", "Payload JSON", "Updated At"],
-      sample: []
     }
   ];
 
@@ -308,14 +303,6 @@ function handleRequest(e) {
 
       case 'coordinatorResetPassword':
         result = handleCoordinatorResetPassword(params);
-        break;
-
-      case 'saveCourseLink':
-        result = handleSaveCourseLink(params);
-        break;
-
-      case 'getCourseLink':
-        result = handleGetCourseLink(params);
         break;
 
       default:
@@ -697,81 +684,6 @@ function handleGetStudents() {
     });
   }
   return { status: 'success', students: list };
-}
-
-/**
- * Save or Update a Short Student Course Link in CourseLinks sheet
- */
-function handleSaveCourseLink(p) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName("CourseLinks");
-  if (!sheet) {
-    sheet = ss.insertSheet("CourseLinks");
-    sheet.appendRow(["Short ID", "Course Code", "Course Name", "Payload JSON", "Updated At"]);
-    const hdr = sheet.getRange(1, 1, 1, 5);
-    hdr.setBackground("#1e293b");
-    hdr.setFontColor("#ffffff");
-    hdr.setFontWeight("bold");
-    sheet.setFrozenRows(1);
-    sheet.getRange(1, 1, 1000, 5).setNumberFormat("@");
-  }
-
-  const courseCode = String(p.courseCode || "LAB").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
-  const courseName = String(p.courseName || "PRACTICAL LAB").trim();
-  const shortId = String(p.shortId || (courseCode + "-" + Math.random().toString(36).substring(2, 6).toUpperCase())).trim().toUpperCase();
-  const payloadJson = typeof p.payload === 'string' ? p.payload : JSON.stringify(p.payload || {});
-  const updatedAt = new Date().toISOString();
-
-  const data = sheet.getDataRange().getValues();
-  let foundRow = -1;
-  for (let i = 1; i < data.length; i++) {
-    if (String(data[i][0] || "").trim().toUpperCase() === shortId) {
-      foundRow = i + 1;
-      break;
-    }
-  }
-
-  const rowValues = [shortId, courseCode, courseName, payloadJson, updatedAt];
-  if (foundRow > 0) {
-    sheet.getRange(foundRow, 1, 1, rowValues.length).setValues([rowValues]);
-  } else {
-    sheet.appendRow(rowValues);
-  }
-
-  return {
-    status: 'success',
-    shortId: shortId,
-    message: 'Short course link saved!'
-  };
-}
-
-/**
- * Retrieve Course Link Payload by Short ID
- */
-function handleGetCourseLink(p) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName("CourseLinks");
-  if (!sheet || sheet.getLastRow() <= 1) {
-    return { status: 'error', message: 'CourseLinks sheet empty or not found.' };
-  }
-
-  const targetId = String(p.id || p.shortId || "").trim().toUpperCase();
-  if (!targetId) return { status: 'error', message: 'Missing short link ID.' };
-
-  const data = sheet.getDataRange().getValues();
-  for (let i = 1; i < data.length; i++) {
-    if (String(data[i][0] || "").trim().toUpperCase() === targetId) {
-      return {
-        status: 'success',
-        shortId: targetId,
-        courseCode: data[i][1] || "",
-        courseName: data[i][2] || "",
-        payloadJson: data[i][3] || "{}"
-      };
-    }
-  }
-
-  return { status: 'error', message: `Course link "${targetId}" not found.` };
 }
 
 /**
