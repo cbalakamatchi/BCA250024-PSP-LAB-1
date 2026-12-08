@@ -158,7 +158,7 @@
                 <button type="button" onclick="openDockerRunnerModal()" class="btn btn-secondary" style="background: #334155; color: #f8fafc; border: 1px solid #475569;">
                     <i class="fa-brands fa-docker" style="color: #38bdf8;"></i> Docker Runners (Render)
                 </button>
-                <button type="button" onclick="generateAndCopyStudentLink()" class="btn btn-primary" style="background: #10b981;">
+                <button id="genStudentLinkBtn" type="button" onclick="generateAndCopyStudentLink()" class="btn btn-primary" style="background: #10b981;">
                     <i class="fa-solid fa-link"></i> Generate Student Link
                 </button>
                 <button type="button" onclick="previewStudentMode()" class="btn btn-secondary">
@@ -171,15 +171,31 @@
         </header>
 
         <div id="generatedLinkBanner" class="hidden pro-card" style="background: #ecfdf5; border-color: #6ee7b7;">
-            <p style="font-size: 13px; font-weight: 700; color: #065f46; margin-bottom: 8px;">
-                <i class="fa-solid fa-circle-check"></i> STUDENT PRACTICE URL READY:
-            </p>
-            <div class="flex gap-2">
-                <input type="text" id="generatedStudentUrlInput" readonly class="font-mono" style="font-size: 12px; background: #fff;">
+            <div class="flex justify-between items-center" style="margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                <p style="font-size: 13px; font-weight: 700; color: #065f46; margin: 0;">
+                    <i class="fa-solid fa-circle-check"></i> SHORT GITHUB STUDENT LINK READY:
+                </p>
+                <span id="generatedLinkModeBadge" class="badge badge-green" style="font-size: 10px;">GitHub Link</span>
+            </div>
+            <div class="flex gap-2" style="flex-wrap: wrap;">
+                <input type="text" id="generatedStudentUrlInput" readonly class="font-mono" style="font-size: 12px; background: #fff; flex: 1; min-width: 240px;">
                 <button type="button" onclick="copyGeneratedUrl()" class="btn btn-primary" style="background: #059669; white-space: nowrap;">
                     <i class="fa-solid fa-copy"></i> Copy Link
                 </button>
+                <button id="shortenIsGdBtn" type="button" onclick="shortenGeneratedUrlWithIsGd()" class="btn btn-secondary" style="white-space: nowrap;" title="Shorten further using is.gd">
+                    <i class="fa-solid fa-compress"></i> Shorten (is.gd)
+                </button>
             </div>
+            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed #a7f3d0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <label for="bannerGithubUrlInput" style="margin: 0; font-size: 11px; color: #065f46; white-space: nowrap;">
+                    <i class="fa-brands fa-github"></i> GitHub Pages URL:
+                </label>
+                <input type="url" id="bannerGithubUrlInput" class="font-mono" style="font-size: 11.5px; background: #fff; flex: 1; min-width: 220px; padding: 5px 9px;" placeholder="https://username.github.io/your-repo/">
+                <button type="button" onclick="applyGithubBaseUrlAndRegenerate()" class="btn btn-secondary" style="font-size: 11px; padding: 6px 11px; white-space: nowrap;">
+                    <i class="fa-solid fa-rotate"></i> Update GitHub Link
+                </button>
+            </div>
+            <p id="generatedLinkHintText" style="font-size: 10.5px; color: #047857; margin-top: 6px;"></p>
         </div>
 
         <!-- COURSE CONFIGURATION CARD -->
@@ -490,6 +506,13 @@
                     <p style="font-size: 10.5px; color: #64748b; margin-top: 2px;">Automatically logs student submissions and evaluations into your Google Sheet tabs (Submissions, LoginAudit, Evaluations).</p>
                 </div>
 
+                <!-- GitHub Pages Base URL -->
+                <div>
+                    <label><i class="fa-brands fa-github" style="color: #0f172a;"></i> GitHub Pages URL (Used as base for Student Short Links)</label>
+                    <input type="url" id="githubPagesUrlInput" class="font-mono" style="font-size: 11.5px;" placeholder="https://username.github.io/your-repo/">
+                    <p style="font-size: 10.5px; color: #64748b; margin-top: 2px;">When set (or when running on github.io), generated student links use this GitHub URL.</p>
+                </div>
+
                 <!-- API Key -->
                 <div>
                     <label><i class="fa-solid fa-key" style="color: #64748b;"></i> Runner API Secret Key (Optional - matches Render API_SECRET)</label>
@@ -523,7 +546,21 @@
                     <p style="font-size: 12px; color: #64748b;">No credentials required — enter your Register Number directly</p>
                 </div>
 
-                <form onsubmit="handleStudentLogin(event)" class="flex flex-col gap-3">
+                <div id="studentLinkLoadingBox" class="hidden" style="text-align: center; padding: 20px 10px;">
+                    <i class="fa-solid fa-spinner fa-spin" style="font-size: 26px; color: var(--primary); margin-bottom: 10px;"></i>
+                    <p style="font-size: 13px; font-weight: 600; color: #1e293b;">Loading Lab Course &amp; Test Cases...</p>
+                    <p style="font-size: 11px; color: #64748b; margin-top: 4px;">Fetching your assigned programs from GitHub portal</p>
+                </div>
+
+                <div id="studentLinkErrorBox" class="hidden" style="text-align: center; padding: 14px 10px;">
+                    <i class="fa-solid fa-triangle-exclamation" style="font-size: 24px; color: #dc2626; margin-bottom: 8px;"></i>
+                    <p id="studentLinkErrorMsg" style="font-size: 12px; font-weight: 600; color: #b91c1c; margin-bottom: 12px;"></p>
+                    <button type="button" onclick="window.location.reload()" class="btn btn-primary" style="font-size: 12px;">
+                        <i class="fa-solid fa-rotate-right"></i> Retry Loading Link
+                    </button>
+                </div>
+
+                <form id="studentLoginForm" onsubmit="handleStudentLogin(event)" class="flex flex-col gap-3">
                     <div>
                         <label>Student Full Name *</label>
                         <input type="text" id="sName" required placeholder="e.g. BALA M">
@@ -1166,6 +1203,7 @@
             cRunnerUrl: '',
             pythonRunnerUrl: '',
             appsScriptUrl: '',
+            githubPagesUrl: '',
             apiSecret: ''
         };
 
@@ -1173,6 +1211,7 @@
             document.getElementById('cRunnerUrlInput').value = dockerRunnerConfig.cRunnerUrl || '';
             document.getElementById('pyRunnerUrlInput').value = dockerRunnerConfig.pythonRunnerUrl || '';
             document.getElementById('appsScriptUrlInput').value = dockerRunnerConfig.appsScriptUrl || '';
+            document.getElementById('githubPagesUrlInput').value = dockerRunnerConfig.githubPagesUrl || '';
             document.getElementById('runnerApiSecretInput').value = dockerRunnerConfig.apiSecret || '';
             document.getElementById('dockerRunnerModal').classList.remove('hidden');
         }
@@ -1185,14 +1224,15 @@
             dockerRunnerConfig.cRunnerUrl = document.getElementById('cRunnerUrlInput').value.trim();
             dockerRunnerConfig.pythonRunnerUrl = document.getElementById('pyRunnerUrlInput').value.trim();
             dockerRunnerConfig.appsScriptUrl = document.getElementById('appsScriptUrlInput').value.trim();
+            dockerRunnerConfig.githubPagesUrl = document.getElementById('githubPagesUrlInput').value.trim();
             dockerRunnerConfig.apiSecret = document.getElementById('runnerApiSecretInput').value.trim();
             localStorage.setItem('hits_docker_runners', JSON.stringify(dockerRunnerConfig));
             closeDockerRunnerModal();
-            showToast("Docker Runners and Google Sheets API saved & active!", "success");
+            showToast("Docker Runners, GitHub URL & Google Sheets API saved!", "success");
         }
 
         function clearDockerRunnerConfig() {
-            dockerRunnerConfig = { cRunnerUrl: '', pythonRunnerUrl: '', appsScriptUrl: '', apiSecret: '' };
+            dockerRunnerConfig = { cRunnerUrl: '', pythonRunnerUrl: '', appsScriptUrl: '', githubPagesUrl: '', apiSecret: '' };
             localStorage.removeItem('hits_docker_runners');
             openDockerRunnerModal();
             document.getElementById('cRunnerStatusBadge').textContent = 'Default';
@@ -1291,7 +1331,40 @@
         function getDegreeFullTitle() { return (getActiveCourse().degree === 'MCA') ? "MASTER OF COMPUTER APPLICATIONS" : "BACHELOR OF COMPUTER APPLICATIONS"; }
         function getDegreeShort() { return (getActiveCourse().degree === 'MCA') ? "MCA" : "BCA"; }
 
-        window.onload = function() {
+        function extractAppsScriptId(url) {
+            const m = String(url || '').match(/\/macros\/(?:u\/\d+\/)?s\/([A-Za-z0-9_-]+)\/exec/i);
+            return m ? m[1] : '';
+        }
+
+        function buildAppsScriptUrlFromId(id) {
+            return id ? `https://script.google.com/macros/s/${id}/exec` : '';
+        }
+
+        function applyParsedCoursePayload(parsed) {
+            if (!parsed || !parsed.p) return false;
+            if (parsed.ci && parsed.ci.runners) {
+                const r = parsed.ci.runners;
+                dockerRunnerConfig = {
+                    cRunnerUrl: r.cRunnerUrl || dockerRunnerConfig.cRunnerUrl || '',
+                    pythonRunnerUrl: r.pythonRunnerUrl || dockerRunnerConfig.pythonRunnerUrl || '',
+                    javaRunnerUrl: r.javaRunnerUrl || dockerRunnerConfig.javaRunnerUrl || '',
+                    appsScriptUrl: r.appsScriptUrl || dockerRunnerConfig.appsScriptUrl || '',
+                    githubPagesUrl: r.githubPagesUrl || dockerRunnerConfig.githubPagesUrl || '',
+                    apiSecret: r.apiSecret || dockerRunnerConfig.apiSecret || ''
+                };
+            }
+            studentCourseData = {
+                code: (parsed.ci && parsed.ci.code) || "BCA41001",
+                name: (parsed.ci && parsed.ci.name) || "PRACTICAL LAB",
+                degree: (parsed.ci && parsed.ci.degree) || "BCA",
+                semester: (parsed.ci && parsed.ci.semester) || "SEMESTER – II",
+                academicYear: (parsed.ci && parsed.ci.academicYear) || calculateCurrentAcademicYear(),
+                programs: parsed.p || []
+            };
+            return true;
+        }
+
+        window.onload = async function() {
             updateUniversityLogoUI();
             try {
                 const urlParams = new URLSearchParams(window.location.search);
@@ -1299,30 +1372,46 @@
                 if (urlParams.get('py_runner')) dockerRunnerConfig.pythonRunnerUrl = urlParams.get('py_runner');
                 if (urlParams.get('java_runner')) dockerRunnerConfig.javaRunnerUrl = urlParams.get('java_runner');
                 if (urlParams.get('apps_script')) dockerRunnerConfig.appsScriptUrl = urlParams.get('apps_script');
+                if (urlParams.get('gs')) dockerRunnerConfig.appsScriptUrl = buildAppsScriptUrlFromId(urlParams.get('gs'));
                 if (urlParams.get('api_secret')) dockerRunnerConfig.apiSecret = urlParams.get('api_secret');
+
+                // Short GitHub Link handler (?c=SHORT_ID&gs=SCRIPT_ID)
+                const shortCode = urlParams.get('c') || urlParams.get('id');
+                if (shortCode) {
+                    document.getElementById('adminPortalView').classList.add('hidden');
+                    document.getElementById('studentPortalView').classList.remove('hidden');
+                    document.getElementById('studentLoginForm').classList.add('hidden');
+                    document.getElementById('studentLinkLoadingBox').classList.remove('hidden');
+
+                    try {
+                        const gsUrl = dockerRunnerConfig.appsScriptUrl;
+                        if (!gsUrl) throw new Error('Google Apps Script link parameter missing.');
+                        const fetchUrl = `${gsUrl}${gsUrl.includes('?') ? '&' : '?'}action=getCourseLink&id=${encodeURIComponent(shortCode)}`;
+                        const res = await fetch(fetchUrl);
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        const json = await res.json();
+                        if (json.status !== 'success' || !json.payloadJson) {
+                            throw new Error(json.message || 'Course link not found.');
+                        }
+                        const parsed = JSON.parse(json.payloadJson);
+                        if (!applyParsedCoursePayload(parsed)) {
+                            throw new Error('Invalid course payload.');
+                        }
+                        document.getElementById('studentLinkLoadingBox').classList.add('hidden');
+                        document.getElementById('studentLoginForm').classList.remove('hidden');
+                        return;
+                    } catch (err) {
+                        document.getElementById('studentLinkLoadingBox').classList.add('hidden');
+                        document.getElementById('studentLinkErrorBox').classList.remove('hidden');
+                        document.getElementById('studentLinkErrorMsg').textContent = `Could not load course link (${shortCode}): ${err.message}`;
+                        return;
+                    }
+                }
 
                 const dataParam = urlParams.get('data');
                 if (dataParam) {
                     const parsed = safeDecompress(dataParam);
-                    if (parsed && parsed.p) {
-                        if (parsed.ci && parsed.ci.runners) {
-                            const r = parsed.ci.runners;
-                            dockerRunnerConfig = {
-                                cRunnerUrl: r.cRunnerUrl || dockerRunnerConfig.cRunnerUrl || '',
-                                pythonRunnerUrl: r.pythonRunnerUrl || dockerRunnerConfig.pythonRunnerUrl || '',
-                                javaRunnerUrl: r.javaRunnerUrl || dockerRunnerConfig.javaRunnerUrl || '',
-                                appsScriptUrl: r.appsScriptUrl || dockerRunnerConfig.appsScriptUrl || '',
-                                apiSecret: r.apiSecret || dockerRunnerConfig.apiSecret || ''
-                            };
-                        }
-                        studentCourseData = {
-                            code: (parsed.ci && parsed.ci.code) || "BCA41001",
-                            name: (parsed.ci && parsed.ci.name) || "PRACTICAL LAB",
-                            degree: (parsed.ci && parsed.ci.degree) || "BCA",
-                            semester: (parsed.ci && parsed.ci.semester) || "SEMESTER – II",
-                            academicYear: (parsed.ci && parsed.ci.academicYear) || calculateCurrentAcademicYear(),
-                            programs: parsed.p || []
-                        };
+                    if (applyParsedCoursePayload(parsed)) {
                         document.getElementById('adminPortalView').classList.add('hidden');
                         document.getElementById('studentPortalView').classList.remove('hidden');
                         return;
@@ -1679,7 +1768,47 @@
             showToast("All programs cleared.", "info");
         }
 
-        function generateAndCopyStudentLink() {
+        function getEffectiveGithubBaseUrl() {
+            const saved = (dockerRunnerConfig.githubPagesUrl || '').trim();
+            if (saved) {
+                let clean = saved.split('?')[0].split('#')[0];
+                if (!clean.endsWith('/') && !/\.html?$/i.test(clean)) clean += '/';
+                return clean;
+            }
+            return window.location.href.split('?')[0].split('#')[0];
+        }
+
+        function buildCompactCoursePayload(c) {
+            const minimalRunners = {};
+            if (dockerRunnerConfig.cRunnerUrl) minimalRunners.cRunnerUrl = dockerRunnerConfig.cRunnerUrl;
+            if (dockerRunnerConfig.pythonRunnerUrl) minimalRunners.pythonRunnerUrl = dockerRunnerConfig.pythonRunnerUrl;
+            if (dockerRunnerConfig.appsScriptUrl) minimalRunners.appsScriptUrl = dockerRunnerConfig.appsScriptUrl;
+            if (dockerRunnerConfig.apiSecret) minimalRunners.apiSecret = dockerRunnerConfig.apiSecret;
+
+            const minimalPrograms = (c.programs || []).map(p => {
+                const t = normalizeProgramTests(p);
+                return {
+                    title: p.title,
+                    lang: p.lang || 'c',
+                    publicTests: t.publicTests,
+                    privateTests: t.privateTests
+                };
+            });
+
+            return {
+                ci: {
+                    code: c.code,
+                    name: c.name,
+                    degree: c.degree,
+                    semester: c.semester,
+                    academicYear: c.academicYear,
+                    runners: minimalRunners
+                },
+                p: minimalPrograms
+            };
+        }
+
+        async function generateAndCopyStudentLink() {
             updateActiveCourseDetails();
             const c = getActiveCourse();
             if (!c.programs || !c.programs.length) {
@@ -1687,26 +1816,141 @@
                 return;
             }
 
-            const payload = {
-                ci: {
-                    code: c.code,
-                    name: c.name,
-                    degree: c.degree,
-                    semester: c.semester,
-                    academicYear: c.academicYear,
-                    runners: dockerRunnerConfig
-                },
-                p: c.programs
+            const btn = document.getElementById('genStudentLinkBtn');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Creating Short Link...`;
+
+            const payload = buildCompactCoursePayload(c);
+            const baseUrl = getEffectiveGithubBaseUrl();
+            const isGithub = baseUrl.toLowerCase().includes('github.io');
+            document.getElementById('bannerGithubUrlInput').value = dockerRunnerConfig.githubPagesUrl || (isGithub ? baseUrl : '');
+
+            let finalUrl = '';
+            let modeBadge = 'Compact GitHub Link';
+            let hintText = isGithub
+                ? 'Using your GitHub Pages URL.'
+                : 'Tip: Enter your GitHub Pages URL above (https://username.github.io/repo/) and click Update GitHub Link.';
+
+            // Try ultra-short GitHub link via Google Apps Script CourseLinks storage
+            const appsScriptUrl = (dockerRunnerConfig.appsScriptUrl || '').trim();
+            const gsId = extractAppsScriptId(appsScriptUrl);
+            if (appsScriptUrl && gsId) {
+                try {
+                    if (!c.shortId) {
+                        const cleanCode = (c.code || 'LAB').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) || 'LAB';
+                        c.shortId = `${cleanCode}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+                        persistCourses();
+                    }
+                    const resp = await fetch(appsScriptUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'saveCourseLink',
+                            shortId: c.shortId,
+                            courseCode: c.code,
+                            courseName: c.name,
+                            payload: payload
+                        })
+                    });
+                    if (resp.ok) {
+                        const json = await resp.json().catch(() => ({}));
+                        if (json.status === 'success') {
+                            finalUrl = `${baseUrl}?c=${encodeURIComponent(json.shortId || c.shortId)}&gs=${encodeURIComponent(gsId)}`;
+                            modeBadge = 'Short GitHub Link (?c=)';
+                            hintText = 'Ultra-short GitHub link active! Re-generating keeps this same short URL updated in Google Sheets.';
+                        }
+                    }
+                } catch (err) {
+                    // Fall back smoothly to compact compressed GitHub URL
+                }
+            }
+
+            if (!finalUrl) {
+                const compressed = safeCompress(payload);
+                finalUrl = `${baseUrl}?data=${encodeURIComponent(compressed)}`;
+                if (appsScriptUrl) {
+                    hintText += ' (Redeploy updated Apps Script Code.gs for ultra-short ?c= links, or click Shorten (is.gd)).';
+                } else {
+                    hintText += ' (Connect Google Apps Script or click Shorten (is.gd) for an even shorter URL.)';
+                }
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+
+            document.getElementById('generatedStudentUrlInput').value = finalUrl;
+            document.getElementById('generatedLinkModeBadge').textContent = modeBadge;
+            document.getElementById('generatedLinkHintText').textContent = hintText;
+            document.getElementById('generatedLinkBanner').classList.remove('hidden');
+            copyTextToClipboard(finalUrl);
+            showToast("Short GitHub Student Link generated & copied to clipboard!", "success");
+        }
+
+        function applyGithubBaseUrlAndRegenerate() {
+            const val = document.getElementById('bannerGithubUrlInput').value.trim();
+            dockerRunnerConfig.githubPagesUrl = val;
+            localStorage.setItem('hits_docker_runners', JSON.stringify(dockerRunnerConfig));
+            generateAndCopyStudentLink();
+        }
+
+        function shortenGeneratedUrlWithIsGd() {
+            const input = document.getElementById('generatedStudentUrlInput');
+            const longUrl = input.value.trim();
+            if (!longUrl) return;
+            if (longUrl.startsWith('https://is.gd/')) {
+                copyTextToClipboard(longUrl);
+                showToast("Short URL copied!", "success");
+                return;
+            }
+
+            const btn = document.getElementById('shortenIsGdBtn');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Shortening...`;
+
+            const cbName = 'hitsIsGdCb_' + Date.now();
+            const script = document.createElement('script');
+            let done = false;
+
+            const cleanup = () => {
+                delete window[cbName];
+                if (script.parentNode) script.parentNode.removeChild(script);
+                btn.disabled = false;
+                btn.innerHTML = orig;
             };
 
-            const compressed = safeCompress(payload);
-            const baseUrl = window.location.href.split('?')[0];
-            const url = `${baseUrl}?data=${encodeURIComponent(compressed)}`;
+            const timer = setTimeout(() => {
+                if (done) return;
+                done = true;
+                cleanup();
+                showToast("is.gd shortener timed out. Try again or use the GitHub ?c= short link.", "error");
+            }, 6000);
 
-            document.getElementById('generatedStudentUrlInput').value = url;
-            document.getElementById('generatedLinkBanner').classList.remove('hidden');
-            copyTextToClipboard(url);
-            showToast("Student Practice Link generated and copied to clipboard!", "success");
+            window[cbName] = (data) => {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                cleanup();
+                if (data && data.shorturl) {
+                    input.value = data.shorturl;
+                    document.getElementById('generatedLinkModeBadge').textContent = 'Short URL (is.gd -> GitHub)';
+                    copyTextToClipboard(data.shorturl);
+                    showToast("Shortened link ready & copied: " + data.shorturl, "success");
+                } else {
+                    showToast((data && data.errormessage) || "Unable to shorten URL with is.gd.", "error");
+                }
+            };
+
+            script.src = `https://is.gd/create.php?format=json&callback=${cbName}&url=${encodeURIComponent(longUrl)}`;
+            script.onerror = () => {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                cleanup();
+                showToast("Could not reach is.gd shortener.", "error");
+            };
+            document.head.appendChild(script);
         }
 
         function copyGeneratedUrl() {
