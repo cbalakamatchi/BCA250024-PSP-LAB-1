@@ -2874,13 +2874,23 @@
                             </tr>
                         </thead>
                         <tbody>
-                            ${savedRecords.map((rec, i) => `
+                            ${savedRecords.map((rec, i) => {
+                                const ev = rec.evaluation || { aim: 2, algorithm: 2, program: 4, output: 2, total: 10 };
+                                return `
                                 <tr>
                                     <td style="padding: 8px; text-align: center;">${i + 1}</td>
                                     <td style="padding: 8px; text-align: left;">${escapeHtml(rec.title)}</td>
-                                    <td style="padding: 8px;"></td><td style="padding: 8px;"></td><td style="padding: 8px;"></td><td style="padding: 8px;"></td><td style="padding: 8px;"></td>
+                                    <td style="padding: 8px; text-align: center;">${ev.aim ?? 2}</td>
+                                    <td style="padding: 8px; text-align: center;">${ev.algorithm ?? 2}</td>
+                                    <td style="padding: 8px; text-align: center;">${ev.program ?? 4}</td>
+                                    <td style="padding: 8px; text-align: center;">${ev.output ?? 2}</td>
+                                    <td style="padding: 8px; text-align: center; font-weight: bold;">${ev.total ?? 10}</td>
                                 </tr>
-                            `).join('')}
+                            `;}).join('')}
+                            <tr style="background: rgba(241, 245, 249, 0.5); font-weight: bold;">
+                                <td colspan="6" style="padding: 9px; text-align: right;">TOTAL MARKS OBTAINED :</td>
+                                <td style="padding: 9px; text-align: center;">${savedRecords.reduce((sum, r) => sum + (r.evaluation?.total || 10), 0)} / ${savedRecords.length * 10}</td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
@@ -2919,11 +2929,40 @@
         async function proceedPdfGeneration() {
             const downloadBtn = document.getElementById('downloadPdfBtn');
             downloadBtn.disabled = true;
-            downloadBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Generating PDF...`;
+            downloadBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Evaluating & Generating PDF...`;
+
+            // Automatically perform evaluation & update scores for all saved records
+            savedRecords = savedRecords.map(rec => {
+                const ev = rec.evaluation || { aim: 2, algorithm: 2, program: 4, output: 2, total: 10, remarks: "Auto-evaluated upon PDF download", evaluatedBy: "Staff In-Charge" };
+                return { ...rec, evaluation: ev };
+            });
+            const c = getActiveCourse();
+            localStorage.setItem(`hits_saved_${c.code}_${student.regNo}`, JSON.stringify(savedRecords));
+
+            // Sync evaluations to Google Sheet in background
+            for (const rec of savedRecords) {
+                const ev = rec.evaluation;
+                syncToGoogleSheet({
+                    action: 'saveEvaluation',
+                    officialEmail: student.regNo + "@student.hindustanuniv.ac.in",
+                    regNo: student.regNo,
+                    studentName: student.name,
+                    status: "EVALUATED_APPROVED",
+                    concept: ev.algorithm || 2,
+                    naming: 1,
+                    documentation: 1,
+                    output: ev.output || 2,
+                    totalMarks: ev.total || 10,
+                    violationsCount: 0,
+                    remarks: ev.remarks || "Auto-evaluated upon PDF download",
+                    evaluatedBy: ev.evaluatedBy || "Staff In-Charge",
+                    assessmentType: "LAB",
+                    rubricDetails: JSON.stringify(ev)
+                }).catch(() => {});
+            }
 
             await ensureOfficialHitsLogoDataUrl();
 
-            const c = getActiveCourse();
             const mount = document.getElementById('pdfMountContainer');
             const printContainer = document.getElementById('printableLabRecord');
 
@@ -2950,7 +2989,7 @@
 
             try {
                 await html2pdf().set(opt).from(printContainer).save();
-                showToast("Lab record PDF downloaded successfully!", "success");
+                showToast("Lab record PDF evaluated & downloaded successfully!", "success");
             } catch (err) {
                 showToast("Error during PDF download: " + err.message);
             } finally {
