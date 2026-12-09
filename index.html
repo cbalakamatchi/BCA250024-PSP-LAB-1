@@ -378,15 +378,21 @@
                     <textarea id="editProgramTitle" rows="2" style="resize: vertical;" placeholder="Enter full problem statement..."></textarea>
                 </div>
 
-                <div>
-                    <label>Target Compiler (Auto-selected in Student Workspace with Hint) *</label>
-                    <select id="editProgramLang">
-                        <option value="c">C (GCC 13.2)</option>
-                        <option value="python">Python 3 (3.11 / 3.15)</option>
-                        <option value="cpp">C++ (G++ 13.2)</option>
-                        <option value="java">Java (OpenJDK 22)</option>
-                        <option value="sql">SQL (SQLite 3.46)</option>
-                    </select>
+                <div class="grid grid-2">
+                    <div>
+                        <label>Target Compiler (Auto-selected in Student Workspace) *</label>
+                        <select id="editProgramLang">
+                            <option value="c">C (GCC 13.2)</option>
+                            <option value="python">Python 3 (3.11 / 3.15)</option>
+                            <option value="cpp">C++ (G++ 13.2)</option>
+                            <option value="java">Java (OpenJDK 22)</option>
+                            <option value="sql">SQL (SQLite 3.46)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Scheduled Deadline (Optional — Late Penalty Applies)</label>
+                        <input type="datetime-local" id="editProgramDueDate">
+                    </div>
                 </div>
 
                 <!-- Public Test Cases -->
@@ -702,6 +708,9 @@
         }
 
         function triggerSecurityToast(msg) {
+            if (typeof recordViolationForActiveProgram === 'function') {
+                recordViolationForActiveProgram();
+            }
             showToast(msg || "Security Violation: Copy/Paste is disabled. You must type your code manually.", 'error');
         }
 
@@ -1280,6 +1289,7 @@
         let student = null;
         let activeIdx = 0;
         let savedRecords = [];
+        let executionStatsMap = {};
         let currentPassed = false;
         let lastOutput = "";
 
@@ -1539,6 +1549,7 @@
                 const tests = normalizeProgramTests(p);
                 const pubCount = tests.publicTests.length;
                 const privCount = tests.privateTests.length;
+                const dueLabel = p.dueDate ? new Date(p.dueDate).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '';
                 container.innerHTML += `
                     <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
                         <div style="flex: 1; min-width: 0;">
@@ -1547,6 +1558,7 @@
                                 <span class="badge badge-blue">${escapeHtml((p.lang || 'c').toUpperCase())}</span>
                                 <span class="badge badge-green" style="font-size: 10px;"><i class="fa-solid fa-eye"></i> ${pubCount} Public</span>
                                 <span class="badge badge-amber" style="font-size: 10px;"><i class="fa-solid fa-lock"></i> ${privCount} Private</span>
+                                ${dueLabel ? `<span class="badge badge-gray" style="font-size: 10px;"><i class="fa-regular fa-clock"></i> Due: ${escapeHtml(dueLabel)}</span>` : ''}
                             </div>
                         </div>
                         <div class="flex gap-2" style="flex-shrink: 0;">
@@ -1570,6 +1582,7 @@
 
             document.getElementById('editProgramTitle').value = p.title || "";
             document.getElementById('editProgramLang').value = p.lang || "c";
+            document.getElementById('editProgramDueDate').value = p.dueDate || "";
 
             const pubContainer = document.getElementById('editPublicTestsList');
             const privContainer = document.getElementById('editPrivateTestsList');
@@ -1655,6 +1668,7 @@
             const p = getActiveCourse().programs[editingProgramIdx];
             p.title = title;
             p.lang = lang;
+            p.dueDate = document.getElementById('editProgramDueDate').value || "";
             p.publicTests = publicTests;
             p.privateTests = privateTests;
             p.sampleInput = publicTests[0]?.input || "";
@@ -1748,6 +1762,7 @@
             student = { name, regNo: resolvedRegNo, rollNo: "" };
             const c = getActiveCourse();
             savedRecords = JSON.parse(localStorage.getItem(`hits_saved_${c.code}_${student.regNo}`) || '[]');
+            executionStatsMap = JSON.parse(localStorage.getItem(`hits_exec_stats_${c.code}_${student.regNo}`) || '{}');
 
             // Live audit log to Google Sheet (LoginAudit tab)
             syncToGoogleSheet({
@@ -1783,11 +1798,13 @@
 
             progs.forEach((p, i) => {
                 const saved = savedRecords.find(r => r.title === p.title);
+                const scoreBadge = saved && saved.evaluation ? ` • ${saved.evaluation.total}/10` : '';
+                const dueShort = p.dueDate ? new Date(p.dueDate).toLocaleDateString('en-GB') : '';
                 container.innerHTML += `
                     <button type="button" onclick="selectStudentExercise(${i})" class="btn btn-secondary" style="width: 100%; text-align: left; justify-content: space-between; font-size: 12px; padding: 9px; background: ${i === activeIdx ? '#eff6ff' : '#fff'}; border-color: ${i === activeIdx ? 'var(--primary)' : 'var(--border-color)'};">
                         <div style="max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                             <strong>${i + 1}. ${escapeHtml(p.title)}</strong>
-                            ${saved ? `<br><span style="color:#059669; font-size:10px;"><i class="fa-solid fa-circle-check"></i> Completed (${escapeHtml(saved.date)})</span>` : ''}
+                            ${saved ? `<br><span style="color:#059669; font-size:10px;"><i class="fa-solid fa-circle-check"></i> Completed (${escapeHtml(saved.date)})${scoreBadge}</span>` : (dueShort ? `<br><span style="color:#64748b; font-size:10px;"><i class="fa-regular fa-clock"></i> Due: ${escapeHtml(dueShort)}</span>` : '')}
                         </div>
                         <span class="badge badge-gray">${escapeHtml(p.lang.toUpperCase())}</span>
                     </button>
@@ -2118,6 +2135,23 @@
             }
 
             const lang = document.getElementById('codeLangSelect').value || p.lang || 'c';
+            const execTargetTitle = p.title || "Custom Program";
+
+            const recordExecOutcome = (passed, extra = {}) => {
+                updateExecutionStat(execTargetTitle, st => {
+                    st.attempts = (st.attempts || 0) + 1;
+                    if (passed) {
+                        st.passedRuns = (st.passedRuns || 0) + 1;
+                        st.lastPassedAt = new Date().toISOString();
+                    } else {
+                        st.failedRuns = (st.failedRuns || 0) + 1;
+                    }
+                    if (extra.compilerWarnings !== undefined) st.compilerWarnings = extra.compilerWarnings;
+                    if (extra.testPassed !== undefined) st.testPassed = extra.testPassed;
+                    if (extra.testTotal !== undefined) st.testTotal = extra.testTotal;
+                    if (extra.executionTimeMs !== undefined) st.executionTimeMs = extra.executionTimeMs;
+                });
+            };
 
             // 1. Structural & Semantic Validation
             const validation = validateCodeAgainstProblem(p.title, code, lang);
@@ -2126,6 +2160,7 @@
                 statusPill.textContent = "INVALID LOGIC";
                 statusPill.style.color = "#f87171";
                 currentPassed = false;
+                recordExecOutcome(false);
                 return;
             }
 
@@ -2163,6 +2198,8 @@
                 let networkFailedMsg = "";
                 let usedEngine = "";
                 let firstPassedStdout = "";
+                let detectedWarnings = 0;
+                let lastExecMs = 0;
 
                 const allCases = [
                     ...tests.publicTests.map((tc, i) => ({ type: 'public', index: i, tc })),
@@ -2187,11 +2224,15 @@
                     const stdout = (d.program_output || "").trim();
                     const exitStatus = String(d.status ?? "0");
                     const signal = (d.signal || "").trim();
+                    if (d.executionTimeMs) lastExecMs = Number(d.executionTimeMs) || lastExecMs;
 
                     if (exitStatus !== "0" && !stdout && !runtimeErr && (compilerErr || compilerOut)) {
                         compileFailedMsg = compilerErr || compilerOut;
                         break;
                     }
+
+                    const warnCountInRun = (compilerErr + "\n" + compilerOut).split(/\r?\n/).filter(l => /warning:/i.test(l)).length;
+                    if (warnCountInRun > detectedWarnings) detectedWarnings = warnCountInRun;
 
                     const actualNorm = normalizeOutputForCompare(stdout);
                     const expectedNorm = normalizeOutputForCompare(item.tc.output);
@@ -2228,6 +2269,7 @@
                     statusPill.textContent = "SYNTAX ERROR";
                     statusPill.style.color = "#f87171";
                     currentPassed = false;
+                    recordExecOutcome(false);
                     renderStudentTestCases(p, null);
                     return;
                 }
@@ -2251,17 +2293,32 @@
 
                 if (passedCount === totalCases) {
                     lastOutput = firstPassedStdout || pubResults[0]?.actual || "All test cases passed.";
+                    if (detectedWarnings > 0) {
+                        lines.push(`\n⚠ Compiler Warnings Detected: ${detectedWarnings} (Clean code avoids compiler warnings).`);
+                    }
                     lines.push(`\n✅ ALL PUBLIC & PRIVATE TEST CASES PASSED! Click "Save to Lab Record".`);
                     consoleBox.textContent = lines.join("\n");
                     statusPill.textContent = `PASSED (${passedCount}/${totalCases})`;
                     statusPill.style.color = "#10b981";
                     currentPassed = true;
+                    recordExecOutcome(true, {
+                        compilerWarnings: detectedWarnings,
+                        testPassed: passedCount,
+                        testTotal: totalCases,
+                        executionTimeMs: lastExecMs
+                    });
                 } else {
                     lines.push(`\n❌ Program must pass ALL public and private test cases before saving.`);
                     consoleBox.textContent = lines.join("\n");
                     statusPill.textContent = `FAILED (${passedCount}/${totalCases})`;
                     statusPill.style.color = "#f87171";
                     currentPassed = false;
+                    recordExecOutcome(false, {
+                        compilerWarnings: detectedWarnings,
+                        testPassed: passedCount,
+                        testTotal: totalCases,
+                        executionTimeMs: lastExecMs
+                    });
                 }
                 return;
             }
@@ -2295,6 +2352,7 @@
                 statusPill.textContent = "SYNTAX ERROR";
                 statusPill.style.color = "#f87171";
                 currentPassed = false;
+                recordExecOutcome(false);
                 return;
             }
 
@@ -2310,6 +2368,7 @@
                 statusPill.textContent = "RUNTIME ERROR";
                 statusPill.style.color = "#f87171";
                 currentPassed = false;
+                recordExecOutcome(false);
                 return;
             }
 
@@ -2320,12 +2379,14 @@
                     statusPill.textContent = "PASSED";
                     statusPill.style.color = "#10b981";
                     currentPassed = true;
+                    recordExecOutcome(true, { compilerWarnings: 0, testPassed: 1, testTotal: 1, executionTimeMs: Number(data.executionTimeMs || 0) });
                     return;
                 }
                 consoleBox.textContent = `[EXECUTION COMPLETED (Exit Code 0)]:\nProgram compiled and exited normally, but produced no output.\nMake sure your program prints the result (printf / cout / System.out.println / print).`;
                 statusPill.textContent = "NO OUTPUT";
                 statusPill.style.color = "#f59e0b";
                 currentPassed = false;
+                recordExecOutcome(false);
                 return;
             }
 
@@ -2337,16 +2398,24 @@
                 statusPill.textContent = "FAILED";
                 statusPill.style.color = "#f87171";
                 currentPassed = false;
+                recordExecOutcome(false);
                 return;
             }
 
             lastOutput = stdout;
+            const warnLinesCount = compilerErr ? compilerErr.split(/\r?\n/).filter(l => /warning:/i.test(l) || l.trim()).length : 0;
             const warnBanner = compilerErr ? `[COMPILER WARNINGS]:\n${compilerErr}\n\n` : "";
             const engineBanner = `[ENGINE: ${usedEngine}${data.executionTimeMs ? ' (' + data.executionTimeMs + 'ms)' : ''}]\n`;
             consoleBox.textContent = `${warnBanner}${engineBanner}[TERMINAL OUTPUT]:\n${lastOutput}\n\n✅ EXECUTION PASSED! Click "Save to Lab Record".`;
             statusPill.textContent = "PASSED";
             statusPill.style.color = "#10b981";
             currentPassed = true;
+            recordExecOutcome(true, {
+                compilerWarnings: warnLinesCount,
+                testPassed: 1,
+                testTotal: 1,
+                executionTimeMs: Number(data.executionTimeMs || 0)
+            });
         }
 
         async function syncToGoogleSheet(payload) {
@@ -2381,6 +2450,139 @@
             return { configured: true, synced: false };
         }
 
+        function updateExecutionStat(title, mutator) {
+            if (!student || !title) return;
+            const c = getActiveCourse();
+            if (!executionStatsMap[title]) {
+                executionStatsMap[title] = { attempts: 0, failedRuns: 0, passedRuns: 0, compilerWarnings: 0, violations: 0, testPassed: 0, testTotal: 0, executionTimeMs: 0 };
+            }
+            mutator(executionStatsMap[title]);
+            localStorage.setItem(`hits_exec_stats_${c.code}_${student.regNo}`, JSON.stringify(executionStatsMap));
+        }
+
+        function recordViolationForActiveProgram() {
+            const c = getActiveCourse();
+            const p = c?.programs?.[activeIdx];
+            if (p && p.title) {
+                updateExecutionStat(p.title, st => {
+                    st.violations = (st.violations || 0) + 1;
+                });
+            }
+        }
+
+        function evaluateProgramExecution(rec, programDef) {
+            const code = String(rec.code || "");
+            const lang = String(rec.lang || programDef?.lang || "c").toLowerCase();
+            const metrics = rec.executionMetrics || executionStatsMap[rec.title] || {};
+
+            const attempts = Number(metrics.attempts ?? 1);
+            const failedRuns = Number(metrics.failedRuns ?? 0);
+            const warnings = Number(metrics.compilerWarnings ?? 0);
+            const violations = Number(metrics.violations ?? 0);
+            const testPassed = Number(metrics.testPassed ?? 1);
+            const testTotal = Number(metrics.testTotal ?? 1);
+
+            const hasComments = lang === 'python'
+                ? /(^|\s)#\s*\S/.test(code)
+                : lang === 'sql'
+                ? /(--\s*\S|\/\*[\s\S]*?\*\/)/.test(code)
+                : /(\/\/\s*\S|\/\*[\s\S]*?\*\/)/.test(code);
+
+            const codeLines = code.split(/\r?\n/).filter(l => l.trim() && !/^[{}]+$/.test(l.trim())).length;
+            const dueRaw = programDef?.dueDate || "";
+            const dueMs = dueRaw ? new Date(dueRaw).getTime() : NaN;
+            const savedMs = rec.savedAt ? new Date(rec.savedAt).getTime() : Date.now();
+            const isLate = !isNaN(dueMs) && savedMs > dueMs;
+            const hoursLate = isLate ? (savedMs - dueMs) / 3600000 : 0;
+
+            const notes = [];
+
+            // 1. AIM (Max 2)
+            let aim = 2;
+            if (codeLines < 3 || (isLate && hoursLate > 24) || violations >= 3) {
+                aim = 1;
+                if (isLate && hoursLate > 24) notes.push("Late >24h (-1 Aim)");
+                if (violations >= 3) notes.push("Multiple security alerts (-1 Aim)");
+            }
+
+            // 2. ALGORITHM (Max 2): documentation/comments + clean logic without repeated failures
+            let algorithm = 2;
+            if (!hasComments) {
+                algorithm = 1;
+                notes.push("No inline comments (-1 Algorithm)");
+            } else if (failedRuns >= 3 || isLate) {
+                algorithm = 1;
+                if (failedRuns >= 3) notes.push(`${failedRuns} failed runs (-1 Algorithm)`);
+                if (isLate) notes.push("Submitted after schedule (-1 Algorithm)");
+            }
+
+            // 3. PROGRAM (Max 4): execution cleanliness, warnings, failed attempts, violations & schedule
+            let program = 4;
+            if (warnings > 0) {
+                program -= 1;
+                notes.push(`${warnings} compiler warning(s) (-1 Program)`);
+            }
+            if (failedRuns >= 3) {
+                program -= 2;
+                notes.push(`${failedRuns} failed attempts (-2 Program)`);
+            } else if (failedRuns >= 1) {
+                program -= 1;
+                notes.push(`${failedRuns} failed attempt(s) (-1 Program)`);
+            }
+            if (violations >= 1) {
+                program -= 1;
+                notes.push(`${violations} copy/paste violation(s) (-1 Program)`);
+            }
+            if (isLate) {
+                program -= 1;
+                notes.push("Past deadline (-1 Program)");
+            }
+            program = Math.max(1, Math.min(4, program));
+
+            // 4. OUTPUT (Max 2): test-case accuracy, clean run, schedule
+            let output = 2;
+            if (testTotal > 0 && testPassed < testTotal) {
+                output = testPassed > 0 ? 1 : 0;
+                notes.push(`Tests ${testPassed}/${testTotal} (-1 Output)`);
+            } else if (warnings > 0 || isLate || failedRuns >= 4) {
+                output = 1;
+            }
+
+            const total = aim + algorithm + program + output;
+
+            // Map 10-mark rubric cleanly into Google Sheet columns (Concept<=5, Naming<=1, Doc<=1, Output<=3) summing to total
+            const sheetDoc = hasComments ? 1 : 0;
+            const sheetNaming = violations === 0 ? 1 : 0;
+            let rem = total - sheetDoc - sheetNaming;
+            const sheetOutput = Math.min(3, Math.max(0, Math.round((output / 2) * 3)));
+            rem -= sheetOutput;
+            const sheetConcept = Math.min(5, Math.max(0, rem));
+            const finalConcept = Math.max(0, Math.min(5, total - sheetDoc - sheetNaming - sheetOutput));
+
+            return {
+                aim,
+                algorithm,
+                program,
+                output,
+                total,
+                onSchedule: !isLate,
+                hasComments,
+                attempts,
+                failedRuns,
+                warnings,
+                violations,
+                remarks: notes.length ? notes.join("; ") : "Clean execution & documented on schedule.",
+                evaluatedBy: "Auto Rubric (Execution & Schedule)",
+                autoEvaluated: true,
+                sheetRubric: {
+                    concept: finalConcept ?? sheetConcept,
+                    naming: sheetNaming,
+                    documentation: sheetDoc,
+                    output: sheetOutput
+                }
+            };
+        }
+
         async function saveActiveRecord() {
             if (!currentPassed) {
                 showToast("Please click 'Run Code' and pass all tests before saving!");
@@ -2389,16 +2591,21 @@
 
             const c = getActiveCourse();
             const p = c.programs[activeIdx];
+            const nowIso = new Date().toISOString();
             const dateStr = new Date().toLocaleDateString('en-GB');
             const selectedLang = document.getElementById('codeLangSelect').value || p.lang || 'c';
+            const execMetrics = Object.assign({ attempts: 1, failedRuns: 0, passedRuns: 1, compilerWarnings: 0, violations: 0, testPassed: 1, testTotal: 1 }, executionStatsMap[p.title] || {});
 
             const entry = {
                 title: p.title,
                 code: document.getElementById('codeEditorArea').value,
                 output: lastOutput,
                 lang: selectedLang,
-                date: dateStr
+                date: dateStr,
+                savedAt: nowIso,
+                executionMetrics: execMetrics
             };
+            entry.evaluation = evaluateProgramExecution(entry, p);
 
             const existingIdx = savedRecords.findIndex(r => r.title === p.title);
             if (existingIdx >= 0) savedRecords[existingIdx] = entry;
@@ -2415,7 +2622,9 @@
                 StudentName: student.name,
                 Program: p.title,
                 Language: selectedLang.toUpperCase(),
-                Status: "PASSED"
+                Status: "PASSED",
+                Score: `${entry.evaluation.total}/10`,
+                Schedule: entry.evaluation.onSchedule ? "On Time" : "Late"
             });
             localStorage.setItem('hits_lab_logs', JSON.stringify(logs));
 
@@ -2432,20 +2641,20 @@
                 exerciseTitle: p.title,
                 language: selectedLang,
                 status: "PASSED",
-                score: 100,
+                score: entry.evaluation.total * 10,
                 deviceId: "DEV-BROWSER",
                 sourceCode: document.getElementById('codeEditorArea').value,
                 output: lastOutput,
-                testCaseSummary: document.getElementById('compilerStatusPill').textContent || "PASSED",
+                testCaseSummary: `${document.getElementById('compilerStatusPill').textContent || "PASSED"} | Score ${entry.evaluation.total}/10`,
                 assessmentType: "LAB"
             });
 
             if (sheetRes.configured && sheetRes.synced) {
-                showToast(`Program "${p.title}" saved to lab record & synced to Google Sheet!`, "success");
+                showToast(`Program "${p.title}" saved (${entry.evaluation.total}/10) & synced to Google Sheet!`, "success");
             } else if (!sheetRes.configured) {
-                showToast(`Program "${p.title}" saved locally! (Configure Apps Script URL in Faculty Runners to sync to Google Sheet.)`, "info");
+                showToast(`Program "${p.title}" saved locally (Evaluated: ${entry.evaluation.total}/10)!`, "info");
             } else {
-                showToast(`Saved locally, but Google Sheet sync failed: ${sheetRes.message || sheetRes.error || 'Check Apps Script URL'}`, "error");
+                showToast(`Saved locally (${entry.evaluation.total}/10), but Google Sheet sync failed: ${sheetRes.message || sheetRes.error || 'Check Apps Script URL'}`, "error");
             }
         }
 
@@ -2875,24 +3084,32 @@
                         </thead>
                         <tbody>
                             ${savedRecords.map((rec, i) => {
-                                const ev = rec.evaluation || { aim: 2, algorithm: 2, program: 4, output: 2, total: 10 };
+                                const progDef = (c.programs || []).find(pr => pr.title === rec.title);
+                                const ev = rec.evaluation || evaluateProgramExecution(rec, progDef);
                                 return `
                                 <tr>
                                     <td style="padding: 8px; text-align: center;">${i + 1}</td>
                                     <td style="padding: 8px; text-align: left;">${escapeHtml(rec.title)}</td>
-                                    <td style="padding: 8px; text-align: center;">${ev.aim ?? 2}</td>
-                                    <td style="padding: 8px; text-align: center;">${ev.algorithm ?? 2}</td>
-                                    <td style="padding: 8px; text-align: center;">${ev.program ?? 4}</td>
-                                    <td style="padding: 8px; text-align: center;">${ev.output ?? 2}</td>
-                                    <td style="padding: 8px; text-align: center; font-weight: bold;">${ev.total ?? 10}</td>
+                                    <td style="padding: 8px; text-align: center;">${ev.aim}</td>
+                                    <td style="padding: 8px; text-align: center;">${ev.algorithm}</td>
+                                    <td style="padding: 8px; text-align: center;">${ev.program}</td>
+                                    <td style="padding: 8px; text-align: center;">${ev.output}</td>
+                                    <td style="padding: 8px; text-align: center; font-weight: bold;">${ev.total}</td>
                                 </tr>
                             `;}).join('')}
                             <tr style="background: rgba(241, 245, 249, 0.5); font-weight: bold;">
                                 <td colspan="6" style="padding: 9px; text-align: right;">TOTAL MARKS OBTAINED :</td>
-                                <td style="padding: 9px; text-align: center;">${savedRecords.reduce((sum, r) => sum + (r.evaluation?.total || 10), 0)} / ${savedRecords.length * 10}</td>
+                                <td style="padding: 9px; text-align: center;">${savedRecords.reduce((sum, r) => {
+                                    const progDef = (c.programs || []).find(pr => pr.title === r.title);
+                                    const ev = r.evaluation || evaluateProgramExecution(r, progDef);
+                                    return sum + ev.total;
+                                }, 0)} / ${savedRecords.length * 10}</td>
                             </tr>
                         </tbody>
                     </table>
+                    <p style="margin-top: 14px; font-size: 8.5pt; color: #334155;">
+                        <strong>Evaluation Criteria:</strong> Marks are scheduled based on test-case execution accuracy, failed run attempts, compiler warnings, code documentation, security compliance, and submission schedule.
+                    </p>
                 </div>
 
                 ${savedRecords.map((rec, i) => `
@@ -2931,35 +3148,42 @@
             downloadBtn.disabled = true;
             downloadBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Evaluating & Generating PDF...`;
 
-            // Automatically perform evaluation & update scores for all saved records
+            const c = getActiveCourse();
+            // Automatically evaluate and schedule marks based on execution telemetry, code quality & deadline
             savedRecords = savedRecords.map(rec => {
-                const ev = rec.evaluation || { aim: 2, algorithm: 2, program: 4, output: 2, total: 10, remarks: "Auto-evaluated upon PDF download", evaluatedBy: "Staff In-Charge" };
+                const progDef = (c.programs || []).find(pr => pr.title === rec.title);
+                const ev = evaluateProgramExecution(rec, progDef);
                 return { ...rec, evaluation: ev };
             });
-            const c = getActiveCourse();
             localStorage.setItem(`hits_saved_${c.code}_${student.regNo}`, JSON.stringify(savedRecords));
+            renderStudentExerciseList();
 
-            // Sync evaluations to Google Sheet in background
-            for (const rec of savedRecords) {
-                const ev = rec.evaluation;
-                syncToGoogleSheet({
-                    action: 'saveEvaluation',
-                    officialEmail: student.regNo + "@student.hindustanuniv.ac.in",
-                    regNo: student.regNo,
-                    studentName: student.name,
-                    status: "EVALUATED_APPROVED",
-                    concept: ev.algorithm || 2,
-                    naming: 1,
-                    documentation: 1,
-                    output: ev.output || 2,
-                    totalMarks: ev.total || 10,
-                    violationsCount: 0,
-                    remarks: ev.remarks || "Auto-evaluated upon PDF download",
-                    evaluatedBy: ev.evaluatedBy || "Staff In-Charge",
-                    assessmentType: "LAB",
-                    rubricDetails: JSON.stringify(ev)
-                }).catch(() => {});
-            }
+            // Sync aggregate & per-program evaluation to Google Sheet in background
+            const totalObtained = savedRecords.reduce((s, r) => s + (r.evaluation?.total || 0), 0);
+            const avgTotal = savedRecords.length ? Math.round(totalObtained / savedRecords.length) : 0;
+            const totalViolations = savedRecords.reduce((s, r) => s + (r.evaluation?.violations || 0), 0);
+            const avgDoc = savedRecords.length && savedRecords.every(r => r.evaluation?.hasComments) ? 1 : 0;
+            const avgNaming = totalViolations === 0 ? 1 : 0;
+            const avgOutput = Math.min(3, Math.max(0, Math.round((savedRecords.reduce((s, r) => s + (r.evaluation?.output || 0), 0) / Math.max(1, savedRecords.length) / 2) * 3)));
+            const avgConcept = Math.max(0, Math.min(5, avgTotal - avgDoc - avgNaming - avgOutput));
+
+            syncToGoogleSheet({
+                action: 'saveEvaluation',
+                officialEmail: student.regNo + "@student.hindustanuniv.ac.in",
+                regNo: student.regNo,
+                studentName: student.name,
+                status: "EVALUATED_APPROVED",
+                concept: avgConcept,
+                naming: avgNaming,
+                documentation: avgDoc,
+                output: avgOutput,
+                totalMarks: avgTotal,
+                violationsCount: totalViolations,
+                remarks: savedRecords.map((r, idx) => `#${idx + 1}: ${r.evaluation.total}/10 (${r.evaluation.remarks})`).join(" | "),
+                evaluatedBy: "Auto Rubric (Execution & Schedule)",
+                assessmentType: "LAB",
+                rubricDetails: JSON.stringify(savedRecords.map(r => ({ title: r.title, ...r.evaluation })))
+            }).catch(() => {});
 
             await ensureOfficialHitsLogoDataUrl();
 
