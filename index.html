@@ -127,8 +127,12 @@
         }
 
         #pdfMountContainer { position: fixed; left: 0; top: 0; width: 760px; background: #ffffff; z-index: -9999; opacity: 0; pointer-events: none; }
-        .pdf-a4-page { width: 760px !important; padding: 35px 45px 30px 45px !important; background: #ffffff !important; box-sizing: border-box !important; position: relative !important; margin: 0 auto !important; }
-        .record-footer { margin-top: 25px; text-align: center; font-size: 9.5pt; font-weight: bold; border-top: 1px solid #000; padding-top: 6px; }
+        .pdf-a4-page { width: 760px !important; height: 1072px !important; padding: 28px 42px 24px 42px !important; background: #ffffff !important; box-sizing: border-box !important; position: relative !important; margin: 0 auto !important; overflow: hidden !important; }
+        .pdf-program-page { display: flex !important; flex-direction: column !important; justify-content: space-between !important; padding: 24px 40px 22px 40px !important; }
+        .pdf-program-slot { width: 100%; overflow: hidden; }
+        .pdf-program-body { width: 100%; }
+        .pdf-section-label { font-weight: bold; margin: 5px 0 2px 0; font-size: 10pt; }
+        .record-footer { margin-top: 8px; text-align: center; font-size: 9pt; font-weight: bold; border-top: 1px solid #000; padding-top: 5px; flex-shrink: 0; }
 
         @media (max-width: 960px) {
             .grid-admin, .grid-4, .grid-2 { grid-template-columns: 1fr; }
@@ -158,6 +162,9 @@
                 <button type="button" onclick="openDockerRunnerModal()" class="btn btn-secondary" style="background: #334155; color: #f8fafc; border: 1px solid #475569;">
                     <i class="fa-brands fa-docker" style="color: #38bdf8;"></i> Docker Runners (Render)
                 </button>
+                <button type="button" onclick="openScheduleTestModal()" class="btn btn-primary" style="background: #7c3aed;">
+                    <i class="fa-solid fa-calendar-check"></i> Schedule Test
+                </button>
                 <button type="button" onclick="generateAndCopyStudentLink()" class="btn btn-primary" style="background: #10b981;">
                     <i class="fa-solid fa-link"></i> Generate Student Link
                 </button>
@@ -172,7 +179,7 @@
 
         <div id="generatedLinkBanner" class="hidden pro-card" style="background: #ecfdf5; border-color: #6ee7b7;">
             <p style="font-size: 13px; font-weight: 700; color: #065f46; margin-bottom: 8px;">
-                <i class="fa-solid fa-circle-check"></i> STUDENT PRACTICE URL READY:
+                <i class="fa-solid fa-circle-check"></i> <span id="generatedLinkBannerTitle">STUDENT PRACTICE URL READY:</span>
             </p>
             <div class="flex gap-2">
                 <input type="text" id="generatedStudentUrlInput" readonly class="font-mono" style="font-size: 12px; background: #fff;">
@@ -517,16 +524,110 @@
         </div>
     </div>
 
+    <!-- MODAL: SCHEDULE STUDENT TEST & EXCEL ROSTER -->
+    <div id="scheduleTestModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 680px; max-height: 92vh; overflow-y: auto;">
+            <div class="flex justify-between items-center" style="margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-check" style="font-size: 20px; color: #7c3aed;"></i>
+                    <div>
+                        <h3 style="font-size: 15px; font-weight: 700; color: #0f172a;">Schedule Student Practical Test</h3>
+                        <p style="font-size: 11px; color: #64748b;">Validate login via Excel Register Numbers &amp; auto-assign 2 Odd/Even lab questions</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeScheduleTestModal()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b;">&times;</button>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <div class="grid grid-2 gap-3">
+                    <div>
+                        <label>Test Title *</label>
+                        <input type="text" id="testTitleInput" placeholder="e.g. Practical Assessment Test - I">
+                    </div>
+                    <div>
+                        <label>Test Duration (Minutes)</label>
+                        <input type="number" id="testDurationInput" min="10" max="300" value="60">
+                    </div>
+                </div>
+
+                <div class="grid grid-2 gap-3">
+                    <div>
+                        <label>Scheduled Start Date &amp; Time (Optional)</label>
+                        <input type="datetime-local" id="testStartInput">
+                    </div>
+                    <div>
+                        <label>Scheduled End Date &amp; Time (Optional)</label>
+                        <input type="datetime-local" id="testEndInput">
+                    </div>
+                </div>
+
+                <!-- Question Assignment Summary -->
+                <div id="testPoolSummaryBox" style="background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 10px 12px; font-size: 11.5px; color: #4c1d95;">
+                </div>
+
+                <!-- Student Roster Excel Upload -->
+                <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px;">
+                    <div class="flex justify-between items-center" style="margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                        <div>
+                            <strong style="font-size: 12.5px; color: #0f172a;"><i class="fa-solid fa-file-excel" style="color: #10b981;"></i> Authorized Student Roster (Excel) *</strong>
+                            <p style="font-size: 10.5px; color: #64748b;">Only Register Numbers stored in this Excel list will be permitted to attend the test.</p>
+                        </div>
+                        <span id="testRosterCountBadge" class="badge badge-gray">0 Students</span>
+                    </div>
+
+                    <div class="flex gap-2 items-center" style="flex-wrap: wrap; margin-bottom: 10px;">
+                        <input type="file" id="testRosterFileInput" accept=".xlsx,.xls,.csv" onchange="handleTestRosterExcelUpload(event)" class="hidden">
+                        <button type="button" onclick="document.getElementById('testRosterFileInput').click()" class="btn btn-primary" style="font-size: 11.5px; padding: 6px 12px; background: #059669;">
+                            <i class="fa-solid fa-upload"></i> Upload Student Excel (.xlsx / .csv)
+                        </button>
+                        <button type="button" onclick="downloadSampleRosterExcel()" class="btn btn-secondary" style="font-size: 11px; padding: 6px 10px;">
+                            <i class="fa-solid fa-download"></i> Sample Excel
+                        </button>
+                        <button type="button" onclick="clearTestRoster()" class="btn btn-danger" style="font-size: 11px; padding: 6px 10px;">
+                            <i class="fa-solid fa-trash"></i> Clear
+                        </button>
+                    </div>
+
+                    <div style="margin-bottom: 8px;">
+                        <label style="font-size: 11px;">Or Add Register Numbers Manually (one per line, optionally <code>REGNO, NAME</code>):</label>
+                        <div class="flex gap-2">
+                            <textarea id="manualRosterInput" rows="2" class="font-mono" style="font-size: 11px; padding: 6px;" placeholder="26SU2460001, BALA M&#10;26SU2460002, ARAVIND K"></textarea>
+                            <button type="button" onclick="addManualRosterEntries()" class="btn btn-secondary" style="font-size: 11px; white-space: nowrap;">
+                                <i class="fa-solid fa-plus"></i> Add
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="testRosterPreview" style="max-height: 120px; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 5px; padding-top: 4px;"></div>
+                </div>
+
+                <div class="flex justify-between items-center" style="border-top: 1px solid var(--border-color); padding-top: 12px; flex-wrap: wrap; gap: 8px;">
+                    <button type="button" onclick="saveTestScheduleConfig()" class="btn btn-secondary" style="font-size: 12px;">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Schedule
+                    </button>
+                    <div class="flex gap-2" style="flex-wrap: wrap;">
+                        <button type="button" onclick="previewStudentTestMode()" class="btn btn-secondary" style="font-size: 12px;">
+                            <i class="fa-solid fa-laptop-code"></i> Open Student Test Page
+                        </button>
+                        <button type="button" onclick="generateAndCopyTestLink()" class="btn btn-primary" style="font-size: 12px; background: #7c3aed;">
+                            <i class="fa-solid fa-link"></i> Generate Separate Test Link
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- STUDENT PORTAL -->
     <div id="studentPortalView" class="hidden">
         <div id="studentAuthModal" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 15px;">
-            <div class="pro-card" style="width: 420px; max-width: 100%; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);">
+            <div class="pro-card" style="width: 440px; max-width: 100%; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);">
                 <div style="text-align: center; margin-bottom: 18px;">
-                    <div style="background: #eff6ff; color: var(--primary); width: 48px; height: 48px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 8px;">
+                    <div id="authModalIconBox" style="background: #eff6ff; color: var(--primary); width: 48px; height: 48px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 8px;">
                         <i class="fa-solid fa-id-card"></i>
                     </div>
-                    <h2 style="font-size: 18px; font-weight: 700;">Student Workspace Login</h2>
-                    <p style="font-size: 12px; color: #64748b;">No credentials required — enter your Register Number directly</p>
+                    <h2 id="authModalTitle" style="font-size: 18px; font-weight: 700;">Student Workspace Login</h2>
+                    <p id="authModalSubtitle" style="font-size: 12px; color: #64748b;">No credentials required — enter your Register Number directly</p>
                 </div>
 
                 <form onsubmit="handleStudentLogin(event)" class="flex flex-col gap-3">
@@ -537,15 +638,15 @@
                     <div>
                         <label>Register Number *</label>
                         <input type="text" id="sIdentifier" required placeholder="e.g. 26su2460001 (or official email)">
-                        <div style="background: #f1f5f9; padding: 6px 10px; border-radius: 6px; margin-top: 5px; font-size: 11px; color: #475569;">
+                        <div id="authModalHintBox" style="background: #f1f5f9; padding: 6px 10px; border-radius: 6px; margin-top: 5px; font-size: 11px; color: #475569;">
                             <i class="fa-solid fa-circle-check" style="color: #10b981;"></i>
                             Valid Register Numbers start with your batch prefix (e.g. <strong>26SU</strong> or <strong>26SP</strong>).
                         </div>
                     </div>
 
-                    <div id="loginError" style="color: #dc2626; font-size: 11px; font-weight: 600; display: none;"></div>
+                    <div id="loginError" style="color: #dc2626; font-size: 11px; font-weight: 600; display: none; background: #fef2f2; border: 1px solid #fecaca; padding: 8px 10px; border-radius: 6px;"></div>
 
-                    <button type="submit" class="btn btn-primary" style="margin-top: 6px; padding: 10px;">
+                    <button id="authSubmitBtn" type="submit" class="btn btn-primary" style="margin-top: 6px; padding: 10px;">
                         Enter Compiler Workspace <i class="fa-solid fa-arrow-right"></i>
                     </button>
                     <button id="backToAdminBtn" type="button" onclick="returnToAdmin()" class="btn btn-secondary hidden" style="padding: 8px; font-size: 12px;">
@@ -571,10 +672,28 @@
                 </div>
             </header>
 
+            <div id="testModeBanner" class="hidden pro-card" style="background: linear-gradient(135deg, #4c1d95, #5b21b6); color: #fff; padding: 12px 18px; border: none;">
+                <div class="flex justify-between items-center" style="flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <div style="font-size: 13px; font-weight: 700;">
+                            <i class="fa-solid fa-clipboard-check"></i> <span id="testBannerTitle">Scheduled Practical Test</span>
+                        </div>
+                        <p id="testBannerAssignmentInfo" style="font-size: 11.5px; color: #ddd6fe; margin-top: 2px;">
+                            Assigned Questions based on Register Number
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="testTimerBadge" class="font-mono" style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.25); padding: 6px 12px; border-radius: 7px; font-size: 13px; font-weight: 700;">
+                            <i class="fa-regular fa-clock"></i> <span id="testTimerDisplay">60:00</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
             <div id="studentWorkspaceGrid" class="grid" style="grid-template-columns: var(--sidebar-w) 1fr; gap: 18px;">
                 <div class="pro-card" style="padding: 14px;">
                     <div class="flex justify-between items-center" style="margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
-                        <h3 style="font-size: 13px; font-weight: 700; color: #1e293b;">Assigned Experiments</h3>
+                        <h3 id="stExercisePanelTitle" style="font-size: 13px; font-weight: 700; color: #1e293b;">Assigned Experiments</h3>
                         <span id="stExerciseBadge" class="badge badge-gray">0 Items</span>
                     </div>
                     <div id="studentExerciseList" class="flex flex-col gap-2" style="max-height: 520px; overflow-y: auto;"></div>
@@ -1286,6 +1405,11 @@
         let activeCourseIndex = 0;
         let studentCourseData = null;
         let isLocalPreviewMode = false;
+        let isTestMode = false;
+        let assignedTestPrograms = [];
+        let testAssignmentMeta = null;
+        let testTimerInterval = null;
+        let testLocked = false;
         let student = null;
         let activeIdx = 0;
         let savedRecords = [];
@@ -1298,8 +1422,50 @@
         }
 
         function getActiveCourse() { return studentCourseData || coursesList[activeCourseIndex] || coursesList[0]; }
+        function getStudentPrograms() { return isTestMode ? assignedTestPrograms : (getActiveCourse().programs || []); }
+        function getStudentStoragePrefix() {
+            if (!isTestMode) return 'hits';
+            const tid = (getActiveCourse().testConfig && getActiveCourse().testConfig.testId) || 'TEST';
+            return `hits_test_${tid}`;
+        }
         function getDegreeFullTitle() { return (getActiveCourse().degree === 'MCA') ? "MASTER OF COMPUTER APPLICATIONS" : "BACHELOR OF COMPUTER APPLICATIONS"; }
         function getDegreeShort() { return (getActiveCourse().degree === 'MCA') ? "MCA" : "BCA"; }
+
+        function configureAuthModalMode() {
+            const c = getActiveCourse();
+            const tc = c.testConfig || {};
+            const iconBox = document.getElementById('authModalIconBox');
+            const titleEl = document.getElementById('authModalTitle');
+            const subEl = document.getElementById('authModalSubtitle');
+            const hintBox = document.getElementById('authModalHintBox');
+            const submitBtn = document.getElementById('authSubmitBtn');
+            const errDiv = document.getElementById('loginError');
+            errDiv.style.display = 'none';
+
+            if (isTestMode) {
+                iconBox.style.background = '#f5f3ff';
+                iconBox.style.color = '#7c3aed';
+                iconBox.innerHTML = `<i class="fa-solid fa-clipboard-check"></i>`;
+                titleEl.textContent = tc.testTitle || 'Scheduled Practical Test Login';
+                subEl.textContent = `${c.code} - ${c.name} | Authorized Excel Register Number Check`;
+                const rosterCount = Array.isArray(tc.allowedStudents) ? tc.allowedStudents.length : 0;
+                const windowText = (tc.startTime || tc.endTime)
+                    ? `Window: ${tc.startTime ? new Date(tc.startTime).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : 'Now'} → ${tc.endTime ? new Date(tc.endTime).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : 'Open'}`
+                    : `Duration: ${tc.durationMinutes || 60} mins`;
+                hintBox.innerHTML = `<i class="fa-solid fa-shield-halved" style="color: #7c3aed;"></i> <strong>Excel Verification Active:</strong> ${rosterCount} authorized register numbers loaded. ${escapeHtml(windowText)}.`;
+                submitBtn.style.background = '#7c3aed';
+                submitBtn.innerHTML = `Verify &amp; Attend Scheduled Test <i class="fa-solid fa-arrow-right"></i>`;
+            } else {
+                iconBox.style.background = '#eff6ff';
+                iconBox.style.color = 'var(--primary)';
+                iconBox.innerHTML = `<i class="fa-solid fa-id-card"></i>`;
+                titleEl.textContent = 'Student Workspace Login';
+                subEl.textContent = 'No credentials required — enter your Register Number directly';
+                hintBox.innerHTML = `<i class="fa-solid fa-circle-check" style="color: #10b981;"></i> Valid Register Numbers start with your batch prefix (e.g. <strong>26SU</strong> or <strong>26SP</strong>).`;
+                submitBtn.style.background = '';
+                submitBtn.innerHTML = `Enter Compiler Workspace <i class="fa-solid fa-arrow-right"></i>`;
+            }
+        }
 
         window.onload = function() {
             updateUniversityLogoUI();
@@ -1311,6 +1477,7 @@
                 if (urlParams.get('apps_script')) dockerRunnerConfig.appsScriptUrl = urlParams.get('apps_script');
                 if (urlParams.get('api_secret')) dockerRunnerConfig.apiSecret = urlParams.get('api_secret');
 
+                const modeParam = urlParams.get('mode');
                 const dataParam = urlParams.get('data');
                 if (dataParam) {
                     const parsed = safeDecompress(dataParam);
@@ -1331,10 +1498,13 @@
                             degree: (parsed.ci && parsed.ci.degree) || "BCA",
                             semester: (parsed.ci && parsed.ci.semester) || "SEMESTER – II",
                             academicYear: (parsed.ci && parsed.ci.academicYear) || calculateCurrentAcademicYear(),
-                            programs: parsed.p || []
+                            programs: parsed.p || [],
+                            testConfig: parsed.tc || null
                         };
+                        isTestMode = (modeParam === 'test' || Boolean(parsed.tc));
                         document.getElementById('adminPortalView').classList.add('hidden');
                         document.getElementById('studentPortalView').classList.remove('hidden');
+                        configureAuthModalMode();
                         return;
                     }
                 }
@@ -1355,7 +1525,11 @@
                 return;
             }
             isLocalPreviewMode = true;
+            isTestMode = false;
+            assignedTestPrograms = [];
+            testAssignmentMeta = null;
             studentCourseData = null;
+            configureAuthModalMode();
             document.getElementById('adminPortalView').classList.add('hidden');
             document.getElementById('studentPortalView').classList.remove('hidden');
             document.getElementById('studentAuthModal').classList.remove('hidden');
@@ -1366,6 +1540,11 @@
 
         function returnToAdmin() {
             isLocalPreviewMode = false;
+            isTestMode = false;
+            if (testTimerInterval) { clearInterval(testTimerInterval); testTimerInterval = null; }
+            testLocked = false;
+            document.getElementById('codeEditorArea').disabled = false;
+            document.getElementById('runCodeBtn').disabled = false;
             document.getElementById('studentPortalView').classList.add('hidden');
             document.getElementById('adminPortalView').classList.remove('hidden');
             renderCourseDropdown();
@@ -1717,6 +1896,7 @@
             const baseUrl = window.location.href.split('?')[0];
             const url = `${baseUrl}?data=${encodeURIComponent(compressed)}`;
 
+            document.getElementById('generatedLinkBannerTitle').textContent = 'STUDENT PRACTICE URL READY:';
             document.getElementById('generatedStudentUrlInput').value = url;
             document.getElementById('generatedLinkBanner').classList.remove('hidden');
             copyTextToClipboard(url);
@@ -1728,12 +1908,388 @@
             showToast("Copied to clipboard!", "success");
         }
 
+        // ==================== SCHEDULED TEST & EXCEL STUDENT ROSTER ====================
+        function ensureCourseTestConfig(c) {
+            if (!c.testConfig) {
+                c.testConfig = {
+                    testId: 'TEST_' + Date.now(),
+                    testTitle: 'Practical Assessment Test',
+                    durationMinutes: 60,
+                    startTime: '',
+                    endTime: '',
+                    allowedStudents: []
+                };
+            }
+            if (!Array.isArray(c.testConfig.allowedStudents)) c.testConfig.allowedStudents = [];
+            return c.testConfig;
+        }
+
+        function openScheduleTestModal() {
+            updateActiveCourseDetails();
+            const c = getActiveCourse();
+            const tc = ensureCourseTestConfig(c);
+
+            document.getElementById('testTitleInput').value = tc.testTitle || 'Practical Assessment Test';
+            document.getElementById('testDurationInput').value = tc.durationMinutes || 60;
+            document.getElementById('testStartInput').value = tc.startTime || '';
+            document.getElementById('testEndInput').value = tc.endTime || '';
+            document.getElementById('manualRosterInput').value = '';
+
+            renderTestPoolSummary();
+            renderTestRosterPreview();
+            document.getElementById('scheduleTestModal').classList.remove('hidden');
+        }
+
+        function closeScheduleTestModal() {
+            document.getElementById('scheduleTestModal').classList.add('hidden');
+        }
+
+        function renderTestPoolSummary() {
+            const c = getActiveCourse();
+            const progs = c.programs || [];
+            const oddCount = progs.filter((_, idx) => (idx + 1) % 2 === 1).length;
+            const evenCount = progs.filter((_, idx) => (idx + 1) % 2 === 0).length;
+            const box = document.getElementById('testPoolSummaryBox');
+            const warnHtml = (oddCount < 2 || evenCount < 2)
+                ? `<div style="margin-top:5px; color:#b45309; font-weight:600;"><i class="fa-solid fa-triangle-exclamation"></i> Recommended: Add at least 4 lab exercises (2 Odd &amp; 2 Even) so every student receives 2 distinct questions.</div>`
+                : '';
+            box.innerHTML = `
+                <div><strong><i class="fa-solid fa-shuffle"></i> Odd / Even Question Assignment Pool (${progs.length} Lab Exercises):</strong></div>
+                <div style="margin-top: 3px;">
+                    • <strong>Odd-Numbered Questions (Q1, Q3, Q5...):</strong> ${oddCount} available → Assigned randomly (2 questions) to students whose Register Number ends in an <strong>ODD digit (1, 3, 5, 7, 9)</strong>.<br>
+                    • <strong>Even-Numbered Questions (Q2, Q4, Q6...):</strong> ${evenCount} available → Assigned randomly (2 questions) to students whose Register Number ends in an <strong>EVEN digit (0, 2, 4, 6, 8)</strong>.
+                </div>
+                ${warnHtml}
+            `;
+        }
+
+        function renderTestRosterPreview() {
+            const tc = ensureCourseTestConfig(getActiveCourse());
+            const list = tc.allowedStudents || [];
+            const badge = document.getElementById('testRosterCountBadge');
+            const preview = document.getElementById('testRosterPreview');
+
+            badge.textContent = `${list.length} Student${list.length === 1 ? '' : 's'}`;
+            badge.className = `badge ${list.length > 0 ? 'badge-green' : 'badge-amber'}`;
+
+            if (list.length === 0) {
+                preview.innerHTML = `<span style="font-size: 11px; color: #64748b;">No student Register Numbers loaded yet. Upload your student Excel file above.</span>`;
+                return;
+            }
+
+            preview.innerHTML = list.map((st, idx) => `
+                <span class="badge badge-blue" style="text-transform: none; display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px;">
+                    <strong>${escapeHtml(st.regNo)}</strong>${st.name ? ` (${escapeHtml(st.name)})` : ''}
+                    <button type="button" onclick="removeRosterEntry(${idx})" style="background:none; border:none; color:#1e40af; cursor:pointer; font-weight:700; padding:0 2px;">&times;</button>
+                </span>
+            `).join('');
+        }
+
+        function removeRosterEntry(idx) {
+            const tc = ensureCourseTestConfig(getActiveCourse());
+            tc.allowedStudents.splice(idx, 1);
+            persistCourses();
+            renderTestRosterPreview();
+        }
+
+        function clearTestRoster() {
+            const tc = ensureCourseTestConfig(getActiveCourse());
+            tc.allowedStudents = [];
+            persistCourses();
+            renderTestRosterPreview();
+            showToast("Authorized student roster cleared.", "info");
+        }
+
+        function parseStudentRosterRows(rows) {
+            if (!Array.isArray(rows) || rows.length === 0) return [];
+            const firstRow = rows[0].map(c => String(c || '').trim());
+            let regCol = firstRow.findIndex(h => /\b(reg|register|regno|reg_no|roll|usn|univ)/i.test(h));
+            let nameCol = firstRow.findIndex(h => /\b(name|student\s*name|candidate)/i.test(h));
+            const hasHeader = regCol >= 0 || nameCol >= 0;
+
+            if (regCol < 0) {
+                // Auto-detect register number column by scanning first few non-empty rows
+                const scanRows = rows.slice(hasHeader ? 1 : 0, 10);
+                let bestCol = 0, bestScore = -1;
+                const maxCols = Math.max(...scanRows.map(r => r.length), 1);
+                for (let col = 0; col < maxCols; col++) {
+                    let score = 0;
+                    for (const r of scanRows) {
+                        const val = String(r[col] || '').trim().replace(/\s+/g, '');
+                        if (/^[0-9]{2}[A-Za-z]{1,4}[0-9]{3,}/.test(val)) score += 3;
+                        else if (/^(?=.*\d)[A-Za-z0-9]{5,20}$/.test(val)) score += 1;
+                    }
+                    if (score > bestScore) { bestScore = score; bestCol = col; }
+                }
+                regCol = bestCol;
+            }
+
+            if (nameCol < 0) {
+                const scanRows = rows.slice(hasHeader ? 1 : 0, 10);
+                const maxCols = Math.max(...scanRows.map(r => r.length), 1);
+                for (let col = 0; col < maxCols; col++) {
+                    if (col === regCol) continue;
+                    const hits = scanRows.filter(r => /^[A-Za-z.\s]{3,}$/.test(String(r[col] || '').trim())).length;
+                    if (hits > 0) { nameCol = col; break; }
+                }
+            }
+
+            const startIdx = hasHeader ? 1 : 0;
+            const parsed = [];
+            const seen = new Set();
+
+            for (let i = startIdx; i < rows.length; i++) {
+                const row = rows[i];
+                if (!row || !row.length) continue;
+                let rawReg = String(row[regCol] || '').trim();
+                if (!rawReg) continue;
+                if (rawReg.includes('@')) rawReg = rawReg.split('@')[0];
+                const cleanReg = rawReg.replace(/\s+/g, '').toUpperCase();
+                if (!cleanReg || /^(REG|REGISTER|ROLL|S\.?NO)/i.test(cleanReg)) continue;
+
+                const cleanName = nameCol >= 0 ? String(row[nameCol] || '').trim() : '';
+                if (!seen.has(cleanReg)) {
+                    seen.add(cleanReg);
+                    parsed.push({ regNo: cleanReg, name: cleanName });
+                }
+            }
+            return parsed;
+        }
+
+        function handleTestRosterExcelUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const sheet = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                    const parsed = parseStudentRosterRows(rows);
+                    if (!parsed.length) {
+                        showToast("Could not detect any student Register Numbers in that Excel file.", "error");
+                        return;
+                    }
+                    const tc = ensureCourseTestConfig(getActiveCourse());
+                    tc.allowedStudents = parsed;
+                    persistCourses();
+                    renderTestRosterPreview();
+                    showToast(`Loaded ${parsed.length} authorized student Register Numbers from Excel!`, "success");
+                } catch (err) {
+                    showToast("Error reading Excel file: " + err.message, "error");
+                } finally {
+                    e.target.value = "";
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function addManualRosterEntries() {
+            const raw = document.getElementById('manualRosterInput').value.trim();
+            if (!raw) return;
+            const tc = ensureCourseTestConfig(getActiveCourse());
+            const map = new Map((tc.allowedStudents || []).map(s => [s.regNo.toUpperCase(), s]));
+            let added = 0;
+
+            raw.split(/\r?\n/).forEach(line => {
+                const cleanLine = line.trim();
+                if (!cleanLine) return;
+                const parts = cleanLine.split(/[,\t|]+/);
+                let reg = String(parts[0] || '').trim().toUpperCase();
+                if (reg.includes('@')) reg = reg.split('@')[0];
+                reg = reg.replace(/\s+/g, '');
+                if (!reg) return;
+                const nm = String(parts.slice(1).join(' ') || '').trim();
+                map.set(reg, { regNo: reg, name: nm });
+                added++;
+            });
+
+            tc.allowedStudents = Array.from(map.values());
+            document.getElementById('manualRosterInput').value = '';
+            persistCourses();
+            renderTestRosterPreview();
+            if (added > 0) showToast(`Added ${added} Register Number(s) to authorized roster.`, "success");
+        }
+
+        function downloadSampleRosterExcel() {
+            const sample = [
+                { RegNo: '26SU2460001', StudentName: 'BALA M' },
+                { RegNo: '26SU2460002', StudentName: 'ARAVIND K' },
+                { RegNo: '26SP2460003', StudentName: 'PRAVEEN S' },
+                { RegNo: '26SP2460004', StudentName: 'DIVYA R' }
+            ];
+            const ws = XLSX.utils.json_to_sheet(sample);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Students');
+            XLSX.writeFile(wb, `${getActiveCourse().code}_Student_Test_Roster.xlsx`);
+        }
+
+        function saveTestScheduleConfig(silent = false) {
+            updateActiveCourseDetails();
+            const c = getActiveCourse();
+            const tc = ensureCourseTestConfig(c);
+            tc.testTitle = document.getElementById('testTitleInput').value.trim() || 'Practical Assessment Test';
+            tc.durationMinutes = Math.max(10, Math.min(300, parseInt(document.getElementById('testDurationInput').value, 10) || 60));
+            tc.startTime = document.getElementById('testStartInput').value || '';
+            tc.endTime = document.getElementById('testEndInput').value || '';
+            if (!tc.testId) tc.testId = 'TEST_' + Date.now();
+            persistCourses();
+            if (!silent) showToast("Test schedule saved!", "success");
+            return tc;
+        }
+
+        function generateAndCopyTestLink() {
+            const tc = saveTestScheduleConfig(true);
+            const c = getActiveCourse();
+            if (!c.programs || c.programs.length < 2) {
+                showToast("Please upload at least 2 lab programs (Odd & Even) before generating a test link.", "error");
+                return;
+            }
+            if (!tc.allowedStudents || tc.allowedStudents.length === 0) {
+                showToast("Please upload the Student Excel Roster so Register Numbers can be validated at login!", "error");
+                return;
+            }
+
+            const payload = {
+                ci: {
+                    code: c.code,
+                    name: c.name,
+                    degree: c.degree,
+                    semester: c.semester,
+                    academicYear: c.academicYear,
+                    runners: dockerRunnerConfig
+                },
+                p: c.programs,
+                tc: tc
+            };
+
+            const compressed = safeCompress(payload);
+            const baseUrl = window.location.href.split('?')[0];
+            const url = `${baseUrl}?mode=test&data=${encodeURIComponent(compressed)}`;
+
+            document.getElementById('generatedLinkBannerTitle').textContent = 'STUDENT SCHEDULED TEST URL READY (EXCEL VALIDATED + ODD/EVEN RANDOM):';
+            document.getElementById('generatedStudentUrlInput').value = url;
+            document.getElementById('generatedLinkBanner').classList.remove('hidden');
+            copyTextToClipboard(url);
+            closeScheduleTestModal();
+            showToast("Scheduled Test Link generated & copied to clipboard!", "success");
+        }
+
+        function previewStudentTestMode() {
+            const tc = saveTestScheduleConfig(true);
+            const c = getActiveCourse();
+            if (!c.programs || c.programs.length < 2) {
+                showToast("Please add at least 2 lab programs before opening the student test page.", "error");
+                return;
+            }
+            if (!tc.allowedStudents || tc.allowedStudents.length === 0) {
+                showToast("Please upload the Student Excel Roster (or add Register Numbers) first!", "error");
+                return;
+            }
+            closeScheduleTestModal();
+            isLocalPreviewMode = true;
+            isTestMode = true;
+            assignedTestPrograms = [];
+            testAssignmentMeta = null;
+            studentCourseData = null;
+            configureAuthModalMode();
+            document.getElementById('adminPortalView').classList.add('hidden');
+            document.getElementById('studentPortalView').classList.remove('hidden');
+            document.getElementById('studentAuthModal').classList.remove('hidden');
+            document.getElementById('studentMainContent').classList.add('hidden');
+            document.getElementById('backToAdminBtn').classList.remove('hidden');
+            document.getElementById('headerBackToAdminBtn').classList.remove('hidden');
+        }
+
         function exportStudentLogsExcel() {
             const logs = JSON.parse(localStorage.getItem('hits_lab_logs') || '[]');
             const ws = XLSX.utils.json_to_sheet(logs.length ? logs : [{ Info: "No student submissions logged yet" }]);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Logs");
             XLSX.writeFile(wb, `${getActiveCourse().code}_Student_Logs.xlsx`);
+        }
+
+        // ==================== TEST ODD/EVEN QUESTION ASSIGNMENT & TIMER ====================
+        function parseLastDigitParity(regNo) {
+            const m = String(regNo || '').match(/(\d)(?!.*\d)/);
+            if (m) {
+                const digit = parseInt(m[1], 10);
+                return { digit, isOdd: (digit % 2) === 1 };
+            }
+            const lastCode = (regNo || '0').charCodeAt(Math.max(0, (regNo || '0').length - 1));
+            return { digit: lastCode % 10, isOdd: (lastCode % 2) === 1 };
+        }
+
+        function assignOddEvenQuestionsForStudent(allPrograms, courseCode, testId, regNo) {
+            const { digit, isOdd } = parseLastDigitParity(regNo);
+            const storageKey = `hits_test_assign_${courseCode}_${testId || 'TEST'}_${regNo}`;
+            const cached = JSON.parse(localStorage.getItem(storageKey) || 'null');
+
+            if (cached && Array.isArray(cached.indices) && cached.indices.length > 0) {
+                const resolved = cached.indices
+                    .filter(idx => allPrograms[idx])
+                    .map(idx => ({ ...allPrograms[idx], assignedLabNo: idx + 1 }));
+                if (resolved.length > 0) {
+                    return { programs: resolved, digit: cached.digit, isOdd: cached.isOdd };
+                }
+            }
+
+            // 1-based odd questions (1, 3, 5...) for odd last digit; even questions (2, 4, 6...) for even last digit
+            const candidates = allPrograms
+                .map((prog, idx) => ({ prog, idx, origNo: idx + 1 }))
+                .filter(item => (item.origNo % 2 === 1) === isOdd);
+
+            // Fisher-Yates shuffle
+            for (let i = candidates.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+            }
+
+            const picked = candidates.slice(0, 2);
+            const indices = picked.map(item => item.idx);
+            localStorage.setItem(storageKey, JSON.stringify({ digit, isOdd, indices }));
+
+            return {
+                programs: picked.map(item => ({ ...item.prog, assignedLabNo: item.origNo })),
+                digit,
+                isOdd
+            };
+        }
+
+        function startTestCountdownTimer(durationMins, courseCode, testId, regNo) {
+            if (testTimerInterval) clearInterval(testTimerInterval);
+            testLocked = false;
+            const totalMs = Math.max(10, Number(durationMins || 60)) * 60 * 1000;
+            const endKey = `hits_test_endtime_${courseCode}_${testId || 'TEST'}_${regNo}`;
+            let endTimeMs = Number(localStorage.getItem(endKey) || 0);
+            if (!endTimeMs || isNaN(endTimeMs)) {
+                endTimeMs = Date.now() + totalMs;
+                localStorage.setItem(endKey, String(endTimeMs));
+            }
+
+            const tick = () => {
+                const remaining = Math.max(0, endTimeMs - Date.now());
+                const totalSec = Math.floor(remaining / 1000);
+                const mins = Math.floor(totalSec / 60);
+                const secs = totalSec % 60;
+                const display = document.getElementById('testTimerDisplay');
+                const badge = document.getElementById('testTimerBadge');
+                if (display) display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                if (badge && totalSec <= 300) {
+                    badge.style.background = '#dc2626';
+                }
+                if (remaining <= 0) {
+                    clearInterval(testTimerInterval);
+                    testTimerInterval = null;
+                    testLocked = true;
+                    document.getElementById('codeEditorArea').disabled = true;
+                    document.getElementById('runCodeBtn').disabled = true;
+                    showToast("Test duration ended! Editor locked. Your saved answers are recorded.", "info");
+                }
+            };
+            tick();
+            testTimerInterval = setInterval(tick, 1000);
         }
 
         // ==================== STUDENT DIRECT LOGIN & WORKSPACE ====================
@@ -1744,6 +2300,12 @@
             const errDiv = document.getElementById('loginError');
             errDiv.style.display = 'none';
 
+            if (!name) {
+                errDiv.style.display = 'block';
+                errDiv.textContent = 'Please enter your Full Name.';
+                return;
+            }
+
             if (!rawInput) {
                 errDiv.style.display = 'block';
                 errDiv.textContent = 'Please enter your Register Number.';
@@ -1751,18 +2313,80 @@
             }
 
             let resolvedRegNo = rawInput.includes("@") ? rawInput.split("@")[0].toUpperCase() : rawInput.toUpperCase();
-            const isValidPrefix = /^[0-9]{2}[A-Za-z]{2}/.test(resolvedRegNo.substring(0, 4));
+            resolvedRegNo = resolvedRegNo.replace(/\s+/g, '');
+            const c = getActiveCourse();
 
-            if (!isValidPrefix && resolvedRegNo.length < 5) {
-                errDiv.style.display = 'block';
-                errDiv.textContent = 'Invalid format! Register Number should start with your batch prefix (e.g. 26SU2460001).';
-                return;
+            if (isTestMode) {
+                const tc = c.testConfig || {};
+                const nowMs = Date.now();
+                if (tc.startTime) {
+                    const startMs = new Date(tc.startTime).getTime();
+                    if (!isNaN(startMs) && nowMs < startMs) {
+                        errDiv.style.display = 'block';
+                        errDiv.textContent = `Permission Denied: Scheduled test opens on ${new Date(tc.startTime).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}.`;
+                        return;
+                    }
+                }
+                if (tc.endTime) {
+                    const endMs = new Date(tc.endTime).getTime();
+                    if (!isNaN(endMs) && nowMs > endMs) {
+                        errDiv.style.display = 'block';
+                        errDiv.textContent = `Permission Denied: Scheduled test window closed on ${new Date(tc.endTime).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}.`;
+                        return;
+                    }
+                }
+
+                const roster = Array.isArray(tc.allowedStudents) ? tc.allowedStudents : [];
+                if (roster.length === 0) {
+                    errDiv.style.display = 'block';
+                    errDiv.textContent = 'Access Denied: No student Excel roster is loaded for this scheduled test.';
+                    return;
+                }
+
+                const matchedStudent = roster.find(s => String(s.regNo || '').trim().toUpperCase() === resolvedRegNo);
+                if (!matchedStudent) {
+                    errDiv.style.display = 'block';
+                    errDiv.textContent = `Permission Denied: Register Number "${resolvedRegNo}" is not found in the authorized Excel student list.`;
+                    return;
+                }
+
+                const assigned = assignOddEvenQuestionsForStudent(c.programs || [], c.code, tc.testId, resolvedRegNo);
+                if (!assigned.programs.length) {
+                    errDiv.style.display = 'block';
+                    errDiv.textContent = `No ${assigned.isOdd ? 'odd' : 'even'}-numbered lab questions available for assignment.`;
+                    return;
+                }
+                assignedTestPrograms = assigned.programs;
+                testAssignmentMeta = {
+                    digit: assigned.digit,
+                    isOdd: assigned.isOdd,
+                    labNumbers: assigned.programs.map(p => p.assignedLabNo)
+                };
+
+                document.getElementById('testModeBanner').classList.remove('hidden');
+                document.getElementById('testBannerTitle').textContent = tc.testTitle || 'Scheduled Practical Test';
+                document.getElementById('testBannerAssignmentInfo').textContent = `${assigned.programs.length} Random Assessment Questions Assigned • Register Number Verified`;
+                document.getElementById('stExercisePanelTitle').textContent = `Test Questions (${assigned.programs.length})`;
+                document.getElementById('downloadPdfBtn').classList.add('hidden');
+                startTestCountdownTimer(tc.durationMinutes || 60, c.code, tc.testId, resolvedRegNo);
+            } else {
+                const isValidPrefix = /^[0-9]{2}[A-Za-z]{2}/.test(resolvedRegNo.substring(0, 4));
+                if (!isValidPrefix && resolvedRegNo.length < 5) {
+                    errDiv.style.display = 'block';
+                    errDiv.textContent = 'Invalid format! Register Number should start with your batch prefix (e.g. 26SU2460001).';
+                    return;
+                }
+                document.getElementById('testModeBanner').classList.add('hidden');
+                document.getElementById('stExercisePanelTitle').textContent = 'Assigned Experiments';
+                const dlBtn = document.getElementById('downloadPdfBtn');
+                dlBtn.classList.remove('hidden');
+                dlBtn.innerHTML = `<i class="fa-solid fa-file-arrow-down"></i> Download PDF`;
             }
 
             student = { name, regNo: resolvedRegNo, rollNo: "" };
-            const c = getActiveCourse();
-            savedRecords = JSON.parse(localStorage.getItem(`hits_saved_${c.code}_${student.regNo}`) || '[]');
-            executionStatsMap = JSON.parse(localStorage.getItem(`hits_exec_stats_${c.code}_${student.regNo}`) || '{}');
+            const storagePrefix = getStudentStoragePrefix();
+            savedRecords = JSON.parse(localStorage.getItem(`${storagePrefix}_saved_${c.code}_${student.regNo}`) || '[]');
+            executionStatsMap = JSON.parse(localStorage.getItem(`${storagePrefix}_exec_stats_${c.code}_${student.regNo}`) || '{}');
 
             // Live audit log to Google Sheet (LoginAudit tab)
             syncToGoogleSheet({
@@ -1775,12 +2399,15 @@
 
             document.getElementById('studentAuthModal').classList.add('hidden');
             document.getElementById('studentMainContent').classList.remove('hidden');
-            document.getElementById('stCourseHeading').textContent = `${c.code} - ${c.name} (${getDegreeShort()})`;
-            document.getElementById('stStudentIdentity').textContent = `Logged in as: ${student.name} (${student.regNo})`;
+            document.getElementById('stCourseHeading').textContent = isTestMode
+                ? `${c.code} - ${c.testConfig?.testTitle || 'Scheduled Test'} (${getDegreeShort()})`
+                : `${c.code} - ${c.name} (${getDegreeShort()})`;
+            document.getElementById('stStudentIdentity').textContent = `Logged in as: ${student.name} (${student.regNo})${isTestMode ? ' • Excel Verified ✓' : ''}`;
 
             renderStudentExerciseList();
 
-            if (c.programs && c.programs.length > 0) {
+            const progs = getStudentPrograms();
+            if (progs.length > 0) {
                 selectStudentExercise(0);
             }
         }
@@ -1788,8 +2415,8 @@
         function renderStudentExerciseList() {
             const container = document.getElementById('studentExerciseList');
             container.innerHTML = "";
-            const progs = getActiveCourse().programs || [];
-            document.getElementById('stExerciseBadge').textContent = `${progs.length} Items`;
+            const progs = getStudentPrograms();
+            document.getElementById('stExerciseBadge').textContent = `${progs.length} Item${progs.length === 1 ? '' : 's'}`;
 
             if (progs.length === 0) {
                 container.innerHTML = `<p style="font-size:12px; color:#64748b; padding:10px;">No programs uploaded for this course.</p>`;
@@ -1893,7 +2520,7 @@
         }
 
         function loadActiveStudentExercise() {
-            const p = getActiveCourse().programs[activeIdx];
+            const p = getStudentPrograms()[activeIdx];
             if (!p) return;
 
             const assignedLang = p.lang || 'c';
@@ -1927,7 +2554,7 @@
 
         function switchProgramLang() {
             const sel = document.getElementById('codeLangSelect').value;
-            const p = getActiveCourse().programs[activeIdx];
+            const p = getStudentPrograms()[activeIdx];
             applyLanguageInterface(sel, p ? p.lang : sel);
         }
 
@@ -1937,7 +2564,7 @@
             document.getElementById('compilerStatusPill').textContent = "NOT EVALUATED";
             document.getElementById('compilerStatusPill').style.color = "#94a3b8";
             currentPassed = false;
-            const p = getActiveCourse().programs[activeIdx];
+            const p = getStudentPrograms()[activeIdx];
             if (p) renderStudentTestCases(p, null);
             updateCursorPos();
         }
@@ -2121,8 +2748,12 @@
         }
 
         async function executeStudentCode() {
+            if (testLocked) {
+                showToast("Scheduled test time has expired. Editor is locked.");
+                return;
+            }
             const code = document.getElementById('codeEditorArea').value.trim();
-            const p = getActiveCourse().programs[activeIdx] || { title: "Custom Program", lang: "c" };
+            const p = getStudentPrograms()[activeIdx] || { title: "Custom Program", lang: "c" };
             const consoleBox = document.getElementById('terminalConsole');
             const statusPill = document.getElementById('compilerStatusPill');
             const runBtn = document.getElementById('runCodeBtn');
@@ -2457,12 +3088,11 @@
                 executionStatsMap[title] = { attempts: 0, failedRuns: 0, passedRuns: 0, compilerWarnings: 0, violations: 0, testPassed: 0, testTotal: 0, executionTimeMs: 0 };
             }
             mutator(executionStatsMap[title]);
-            localStorage.setItem(`hits_exec_stats_${c.code}_${student.regNo}`, JSON.stringify(executionStatsMap));
+            localStorage.setItem(`${getStudentStoragePrefix()}_exec_stats_${c.code}_${student.regNo}`, JSON.stringify(executionStatsMap));
         }
 
         function recordViolationForActiveProgram() {
-            const c = getActiveCourse();
-            const p = c?.programs?.[activeIdx];
+            const p = getStudentPrograms()[activeIdx];
             if (p && p.title) {
                 updateExecutionStat(p.title, st => {
                     st.violations = (st.violations || 0) + 1;
@@ -2590,7 +3220,7 @@
             }
 
             const c = getActiveCourse();
-            const p = c.programs[activeIdx];
+            const p = getStudentPrograms()[activeIdx];
             const nowIso = new Date().toISOString();
             const dateStr = new Date().toLocaleDateString('en-GB');
             const selectedLang = document.getElementById('codeLangSelect').value || p.lang || 'c';
@@ -2603,6 +3233,7 @@
                 lang: selectedLang,
                 date: dateStr,
                 savedAt: nowIso,
+                assignedLabNo: p.assignedLabNo || null,
                 executionMetrics: execMetrics
             };
             entry.evaluation = evaluateProgramExecution(entry, p);
@@ -2611,16 +3242,17 @@
             if (existingIdx >= 0) savedRecords[existingIdx] = entry;
             else savedRecords.push(entry);
 
-            localStorage.setItem(`hits_saved_${c.code}_${student.regNo}`, JSON.stringify(savedRecords));
+            localStorage.setItem(`${getStudentStoragePrefix()}_saved_${c.code}_${student.regNo}`, JSON.stringify(savedRecords));
 
             // Also append to global faculty export logs
             const logs = JSON.parse(localStorage.getItem('hits_lab_logs') || '[]');
             logs.push({
                 Date: dateStr,
+                Mode: isTestMode ? "TEST" : "LAB",
                 Course: c.code,
                 RegisterNo: student.regNo,
                 StudentName: student.name,
-                Program: p.title,
+                Program: p.assignedLabNo ? `Q${p.assignedLabNo}. ${p.title}` : p.title,
                 Language: selectedLang.toUpperCase(),
                 Status: "PASSED",
                 Score: `${entry.evaluation.total}/10`,
@@ -2637,7 +3269,7 @@
                 regNo: student.regNo,
                 studentName: student.name,
                 courseCode: c.code,
-                exerciseId: p.title,
+                exerciseId: p.assignedLabNo ? `TEST_Q${p.assignedLabNo}` : p.title,
                 exerciseTitle: p.title,
                 language: selectedLang,
                 status: "PASSED",
@@ -2646,13 +3278,13 @@
                 sourceCode: document.getElementById('codeEditorArea').value,
                 output: lastOutput,
                 testCaseSummary: `${document.getElementById('compilerStatusPill').textContent || "PASSED"} | Score ${entry.evaluation.total}/10`,
-                assessmentType: "LAB"
+                assessmentType: isTestMode ? "TEST" : "LAB"
             });
 
             if (sheetRes.configured && sheetRes.synced) {
-                showToast(`Program "${p.title}" saved (${entry.evaluation.total}/10) & synced to Google Sheet!`, "success");
+                showToast(`${isTestMode ? 'Test answer' : 'Program'} "${p.title}" saved (${entry.evaluation.total}/10) & synced to Google Sheet!`, "success");
             } else if (!sheetRes.configured) {
-                showToast(`Program "${p.title}" saved locally (Evaluated: ${entry.evaluation.total}/10)!`, "info");
+                showToast(`${isTestMode ? 'Test answer' : 'Program'} "${p.title}" saved locally (Evaluated: ${entry.evaluation.total}/10)!`, "info");
             } else {
                 showToast(`Saved locally (${entry.evaluation.total}/10), but Google Sheet sync failed: ${sheetRes.message || sheetRes.error || 'Check Apps Script URL'}`, "error");
             }
@@ -2987,8 +3619,11 @@
             els.push(`<rect x="${cx - 45}" y="${y}" width="90" height="24" rx="12" fill="#fff" stroke="#000" stroke-width="1.3"/>`);
             els.push(`<text x="${cx}" y="${y + 15}" font-family="Arial,sans-serif" font-size="9" font-weight="bold" text-anchor="middle">STOP</text>`);
             const totalH = y + 34;
+            const scaleFit = Math.min(1, 185 / totalH, 540 / 580);
+            const renderW = Math.round(580 * scaleFit);
+            const renderH = Math.round(totalH * scaleFit);
 
-            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 ${totalH}" width="560" height="${Math.min(220, Math.round(totalH * 0.88))}" style="display: block; margin: 0 auto; max-width: 100%; height: auto; max-height: 220px;">${markerDef}${els.join('')}</svg>`;
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 ${totalH}" width="${renderW}" height="${renderH}" style="display: block; margin: 0 auto;">${markerDef}${els.join('')}</svg>`;
         }
 
         // ==================== ASSEMBLE ZERO-PAGE-OVERFLOW DOCUMENT ====================
@@ -3001,6 +3636,12 @@
             const sReg = escapeHtml(student.regNo);
             const cCode = escapeHtml(c.code);
             const cName = escapeHtml(c.name);
+            const docSubtitle = isTestMode
+                ? escapeHtml(c.testConfig?.testTitle || 'Scheduled Practical Assessment Test')
+                : 'Integrated Practical Lab Record';
+            const parityNote = (isTestMode && testAssignmentMeta)
+                ? `<p style="margin:0;">Assigned Set : Reg End ${testAssignmentMeta.digit} (${testAssignmentMeta.isOdd ? 'ODD' : 'EVEN'}) &mdash; Lab Q${testAssignmentMeta.labNumbers.join(' &amp; Q')}</p>`
+                : '';
 
             return `
                 <div class="pdf-a4-page" style="text-align: center; font-family: 'Times New Roman', serif;">
@@ -3009,13 +3650,14 @@
                     <p style="font-size: 14pt; font-weight: bold; margin-top: 6px;">${getDegreeFullTitle()}</p>
                     <p style="font-size: 12pt; font-weight: bold; margin-top: 35px;">(${semester})</p>
                     <h2 style="font-size: 16pt; font-weight: bold; margin-top: 15px;">${cCode} – ${cName}</h2>
-                    <p style="font-size: 13pt; font-weight: bold; margin-top: 10px;">Integrated Practical Lab Record</p>
+                    <p style="font-size: 13pt; font-weight: bold; margin-top: 10px;">${docSubtitle}</p>
 
                     <div style="border: 2px solid #000; padding: 24px 32px; margin: 80px auto 0 auto; width: 460px; text-align: left; line-height: 2.2; font-size: 12.5pt; font-weight: bold; background: rgba(255,255,255,0.85);">
                         <p style="margin:0;">Name &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ${sName}</p>
                         <p style="margin:0;">Register No &nbsp;&nbsp;&nbsp;: ${sReg}</p>
                         <p style="margin:0;">Degree &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ${getDegreeShort()}</p>
                         <p style="margin:0;">Academic Year : ${acaYear}</p>
+                        ${parityNote}
                     </div>
                 </div>
 
@@ -3025,13 +3667,13 @@
                         <p style="font-size: 14pt; font-weight: bold; margin-top: 25px; letter-spacing: 0.5px;">DEPARTMENT OF COMPUTER APPLICATIONS</p>
                         <p style="font-size: 14pt; font-weight: bold; margin-top: 6px; letter-spacing: 0.5px;">${getDegreeFullTitle()}</p>
                         <p style="font-size: 12pt; font-weight: bold; margin-top: 6px;">(${semester})</p>
-                        <h2 style="font-size: 18pt; font-weight: bold; margin-top: 35px; margin-bottom: 25px; text-decoration: underline;">Bonafide Certificate</h2>
+                        <h2 style="font-size: 18pt; font-weight: bold; margin-top: 35px; margin-bottom: 25px; text-decoration: underline;">${isTestMode ? 'Practical Test Certificate' : 'Bonafide Certificate'}</h2>
                     </div>
 
                     <p style="font-size: 13pt; line-height: 2.3; text-align: justify; margin: 45px auto 0 auto; width: 100%;">
-                        This is to certify that this is a bonafide record of work done by <strong>${sName}</strong>
+                        This is to certify that this is a bonafide ${isTestMode ? 'assessment work' : 'record of work'} done by <strong>${sName}</strong>
                         (Register Number: <strong>${sReg}</strong>) of <strong>${getDegreeShort()}</strong> class,
-                        submitted for the End Semester Practical Examination held on ____________________
+                        submitted for the ${isTestMode ? escapeHtml(c.testConfig?.testTitle || 'Scheduled Practical Test') : 'End Semester Practical Examination'} held on ____________________
                         in <strong>${cCode} – ${cName}</strong> during the academic year <strong>${acaYear}</strong>.
                     </p>
 
@@ -3043,7 +3685,7 @@
                 </div>
 
                 <div class="pdf-a4-page" style="font-family: 'Times New Roman', serif;">
-                    <h2 style="text-align: center; font-size: 14pt; font-weight: bold; margin-top: 15px; margin-bottom: 25px;">${cName} – RECORD INDEX</h2>
+                    <h2 style="text-align: center; font-size: 14pt; font-weight: bold; margin-top: 15px; margin-bottom: 25px;">${cName} – ${isTestMode ? 'TEST INDEX' : 'RECORD INDEX'}</h2>
                     <table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 10pt; background: transparent;" border="1">
                         <thead>
                             <tr style="background: rgba(241, 245, 249, 0.72);">
@@ -3113,32 +3755,117 @@
                 </div>
 
                 ${savedRecords.map((rec, i) => `
-                    <div class="pdf-a4-page" style="font-family: 'Times New Roman', serif;">
-                        <h3 style="font-size: 13pt; font-weight: bold; margin-bottom: 6px;">${i + 1}. ${escapeHtml(rec.title)}</h3>
-                        <p style="font-weight: bold; margin-top: 6px; font-size: 10.5pt;">Aim:</p>
-                        <p style="margin-bottom: 5px; font-size: 10pt;">To write and execute a program in ${escapeHtml(rec.lang.toUpperCase())} to implement ${escapeHtml(rec.title.toLowerCase())} and verify target output.</p>
+                    <div class="pdf-a4-page pdf-program-page" style="font-family: 'Times New Roman', serif;">
+                        <div class="pdf-program-slot">
+                            <div class="pdf-program-body">
+                                <h3 style="font-size: 12pt; font-weight: bold; margin: 0 0 4px 0;">${i + 1}. ${escapeHtml(rec.title)}</h3>
+                                <p class="pdf-section-label">Aim:</p>
+                                <p style="margin: 0 0 3px 0; font-size: 9.5pt; line-height: 1.3;">To write and execute a program in ${escapeHtml(rec.lang.toUpperCase())} to implement ${escapeHtml(rec.title.toLowerCase())} and verify target output.</p>
 
-                        <p style="font-weight: bold; margin-top: 6px; font-size: 10.5pt;">Procedure / Algorithm:</p>
-                        <pre style="font-family: 'Times New Roman', serif; white-space: pre-wrap; font-size: 9pt; line-height: 1.35; margin-bottom: 6px;">${escapeHtml(generateProcedureFromCode(rec.code, rec.lang, rec.title))}</pre>
+                                <p class="pdf-section-label">Procedure / Algorithm:</p>
+                                <pre class="pdf-proc-pre" style="font-family: 'Times New Roman', serif; white-space: pre-wrap; font-size: 8.8pt; line-height: 1.3; margin: 0 0 3px 0;">${escapeHtml(generateProcedureFromCode(rec.code, rec.lang, rec.title))}</pre>
 
-                        <p style="font-weight: bold; margin-top: 6px; font-size: 10.5pt;">Flowchart:</p>
-                        <div style="padding: 6px 4px; border: 1px solid #000; text-align: center; margin: 4px auto 6px auto; width: 100%; background: rgba(255,255,255,0.65);">${generatePureSvgFlowchart(rec.code, rec.lang, rec.title)}</div>
+                                <p class="pdf-section-label">Flowchart:</p>
+                                <div class="pdf-flow-box" style="padding: 4px; border: 1px solid #000; text-align: center; margin: 2px 0 4px 0; width: 100%; background: rgba(255,255,255,0.65);">${generatePureSvgFlowchart(rec.code, rec.lang, rec.title)}</div>
 
-                        <p style="font-weight: bold; margin-top: 6px; font-size: 10.5pt;">Program Code:</p>
-                        <pre style="background: transparent; padding: 7px; font-size: 8.2pt; border: 1px solid #000; white-space: pre-wrap; font-family: 'Courier New', monospace; max-height: 175px; overflow: hidden;">${escapeHtml(rec.code)}</pre>
+                                <p class="pdf-section-label">Program Code:</p>
+                                <pre class="pdf-code-pre" style="background: transparent; padding: 6px 8px; font-size: 8pt; line-height: 1.25; border: 1px solid #000; white-space: pre-wrap; word-break: break-word; font-family: 'Courier New', monospace; margin: 0;">${escapeHtml(rec.code)}</pre>
 
-                        <p style="font-weight: bold; margin-top: 6px; font-size: 10.5pt;">Output:</p>
-                        <pre style="background: transparent; padding: 7px; font-size: 8.2pt; border: 1px solid #000; white-space: pre-wrap; font-family: 'Courier New', monospace; max-height: 68px; overflow: hidden;">${escapeHtml(rec.output)}</pre>
+                                <p class="pdf-section-label">Output:</p>
+                                <pre class="pdf-out-pre" style="background: transparent; padding: 5px 8px; font-size: 8pt; line-height: 1.25; border: 1px solid #000; white-space: pre-wrap; word-break: break-word; font-family: 'Courier New', monospace; margin: 0;">${escapeHtml(rec.output)}</pre>
 
-                        <p style="font-weight: bold; margin-top: 6px; font-size: 10.5pt;">Result:</p>
-                        <p style="margin-bottom: 10px; font-size: 10pt;">Thus, the program was executed successfully and the output was verified.</p>
+                                <p class="pdf-section-label">Result:</p>
+                                <p style="margin: 0; font-size: 9.5pt; line-height: 1.3;">Thus, the program was executed successfully and the output was verified.</p>
+                            </div>
+                        </div>
                         <div class="record-footer">Student Name: ${sName} | Register No: ${sReg} | Completed: ${escapeHtml(rec.date)}</div>
                     </div>
                 `).join('')}
             `;
         }
 
+        function resizeFlowchartSvgToMaxHeight(flowBox, maxH) {
+            if (!flowBox) return;
+            const svg = flowBox.querySelector('svg');
+            if (!svg) return;
+            const vb = (svg.getAttribute('viewBox') || '').trim().split(/\s+/).map(Number);
+            if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) {
+                const scale = Math.min(1, maxH / vb[3], 540 / vb[2]);
+                svg.setAttribute('width', String(Math.round(vb[2] * scale)));
+                svg.setAttribute('height', String(Math.round(vb[3] * scale)));
+            }
+        }
+
+        function fitPdfPagesToSingleSheet(container) {
+            const programPages = Array.from(container.querySelectorAll('.pdf-program-page'));
+            programPages.forEach(page => {
+                const slot = page.querySelector('.pdf-program-slot');
+                const body = page.querySelector('.pdf-program-body');
+                const footer = page.querySelector('.record-footer');
+                if (!slot || !body) return;
+
+                const availableH = Math.max(700, page.clientHeight - 46 - (footer ? footer.offsetHeight : 26) - 8);
+                slot.style.height = `${availableH}px`;
+
+                const labels = Array.from(body.querySelectorAll('.pdf-section-label'));
+                const procPre = body.querySelector('.pdf-proc-pre');
+                const flowBox = body.querySelector('.pdf-flow-box');
+                const codePre = body.querySelector('.pdf-code-pre');
+                const outPre = body.querySelector('.pdf-out-pre');
+
+                // Step 1: Compact typography & flowchart if content exceeds single-page budget
+                if (body.scrollHeight > availableH) {
+                    labels.forEach(el => { el.style.margin = '3px 0 1px 0'; el.style.fontSize = '9.2pt'; });
+                    if (procPre) { procPre.style.fontSize = '8pt'; procPre.style.lineHeight = '1.22'; }
+                    resizeFlowchartSvgToMaxHeight(flowBox, 145);
+                    if (codePre) { codePre.style.fontSize = '7.2pt'; codePre.style.lineHeight = '1.18'; codePre.style.padding = '4px 6px'; }
+                    if (outPre) { outPre.style.fontSize = '7.2pt'; outPre.style.lineHeight = '1.18'; outPre.style.padding = '4px 6px'; }
+                }
+
+                // Step 2: Further compact for longer programs
+                if (body.scrollHeight > availableH) {
+                    labels.forEach(el => { el.style.margin = '2px 0 1px 0'; el.style.fontSize = '8.8pt'; });
+                    if (procPre) { procPre.style.fontSize = '7.4pt'; procPre.style.lineHeight = '1.16'; }
+                    resizeFlowchartSvgToMaxHeight(flowBox, 115);
+                    if (codePre) { codePre.style.fontSize = '6.4pt'; codePre.style.lineHeight = '1.13'; codePre.style.padding = '3px 5px'; }
+                    if (outPre) { outPre.style.fontSize = '6.4pt'; outPre.style.lineHeight = '1.13'; outPre.style.padding = '3px 5px'; }
+                }
+
+                // Step 3: Exact proportional scale fallback so 100% of any lengthy program fits on 1 A4 page
+                if (body.scrollHeight > availableH) {
+                    const ratio = Math.max(0.42, Math.min(1, (availableH - 4) / body.scrollHeight));
+                    body.style.transformOrigin = 'top left';
+                    body.style.transform = `scale(${ratio})`;
+                    body.style.width = `${(100 / ratio).toFixed(4)}%`;
+                }
+            });
+
+            // Also ensure Index & Evaluation table pages fit within 1072px when courses have many programs
+            const staticPages = Array.from(container.querySelectorAll('.pdf-a4-page:not(.pdf-program-page)'));
+            staticPages.forEach(page => {
+                if (page.scrollHeight > page.clientHeight) {
+                    const cells = page.querySelectorAll('th, td');
+                    cells.forEach(cell => { cell.style.padding = '4px 6px'; });
+                    const tbl = page.querySelector('table');
+                    if (tbl) tbl.style.fontSize = '8.2pt';
+                }
+                if (page.scrollHeight > page.clientHeight) {
+                    const ratio = Math.max(0.55, Math.min(1, (page.clientHeight - 40) / page.scrollHeight));
+                    const wrap = document.createElement('div');
+                    while (page.firstChild) wrap.appendChild(page.firstChild);
+                    wrap.style.transformOrigin = 'top left';
+                    wrap.style.transform = `scale(${ratio})`;
+                    wrap.style.width = `${(100 / ratio).toFixed(4)}%`;
+                    page.appendChild(wrap);
+                }
+            });
+        }
+
         function downloadDirectPDF() {
+            if (isTestMode) {
+                showToast("PDF download is disabled during Scheduled Tests.");
+                return;
+            }
             if (!savedRecords.length) { showToast("Please save at least one completed program before downloading the record!"); return; }
             proceedPdfGeneration();
         }
@@ -3155,7 +3882,7 @@
                 const ev = evaluateProgramExecution(rec, progDef);
                 return { ...rec, evaluation: ev };
             });
-            localStorage.setItem(`hits_saved_${c.code}_${student.regNo}`, JSON.stringify(savedRecords));
+            localStorage.setItem(`${getStudentStoragePrefix()}_saved_${c.code}_${student.regNo}`, JSON.stringify(savedRecords));
             renderStudentExerciseList();
 
             // Sync aggregate & per-program evaluation to Google Sheet in background
@@ -3179,9 +3906,9 @@
                 output: avgOutput,
                 totalMarks: avgTotal,
                 violationsCount: totalViolations,
-                remarks: savedRecords.map((r, idx) => `#${idx + 1}: ${r.evaluation.total}/10 (${r.evaluation.remarks})`).join(" | "),
+                remarks: savedRecords.map((r, idx) => `#${r.assignedLabNo || (idx + 1)}: ${r.evaluation.total}/10 (${r.evaluation.remarks})`).join(" | "),
                 evaluatedBy: "Auto Rubric (Execution & Schedule)",
-                assessmentType: "LAB",
+                assessmentType: isTestMode ? "TEST" : "LAB",
                 rubricDetails: JSON.stringify(savedRecords.map(r => ({ title: r.title, ...r.evaluation })))
             }).catch(() => {});
 
@@ -3200,20 +3927,37 @@
                 img.onload = res;
                 img.onerror = res;
             })));
-            await new Promise(r => setTimeout(r, 250));
+            await new Promise(r => setTimeout(r, 200));
+            fitPdfPagesToSingleSheet(printContainer);
+            await new Promise(r => setTimeout(r, 80));
 
-            const opt = {
+            const pdfFilename = `${student.regNo}_${c.code}_${getDegreeShort()}_${isTestMode ? 'TestAssessment' : 'LabRecord'}.pdf`;
+            const makePageOpt = () => ({
                 margin: 0,
-                filename: `${student.regNo}_${c.code}_${getDegreeShort()}_LabRecord.pdf`,
                 image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { scale: 2, useCORS: true, logging: false, x: 0, y: 0, width: 760, scrollX: 0, scrollY: 0, windowWidth: 760 },
-                jsPDF: { unit: 'pt', format: 'a4', orientation: 'portrait' },
-                pagebreak: { before: '.pdf-a4-page' }
-            };
+                html2canvas: { scale: 2, useCORS: true, logging: false, x: 0, y: 0, width: 760, height: 1072, scrollX: 0, scrollY: 0, windowWidth: 760 },
+                jsPDF: { unit: 'pt', format: 'a4', orientation: 'portrait' }
+            });
 
             try {
-                await html2pdf().set(opt).from(printContainer).save();
-                showToast("Lab record PDF evaluated & downloaded successfully!", "success");
+                const pages = Array.from(printContainer.querySelectorAll('.pdf-a4-page'));
+                if (!pages.length) throw new Error("No pages generated.");
+
+                const pdf = await html2pdf().set(makePageOpt()).from(pages[0]).toPdf().get('pdf');
+                while (pdf.getNumberOfPages() > 1) {
+                    pdf.deletePage(pdf.getNumberOfPages());
+                }
+                const pdfW = pdf.internal.pageSize.getWidth();
+                const drawH = pdfW * (1072 / 760);
+
+                for (let idx = 1; idx < pages.length; idx++) {
+                    const pageCanvas = await html2pdf().set(makePageOpt()).from(pages[idx]).toCanvas().get('canvas');
+                    pdf.addPage('a4', 'portrait');
+                    pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.98), 'JPEG', 0, 0, pdfW, drawH);
+                }
+
+                pdf.save(pdfFilename);
+                showToast(`${isTestMode ? 'Test Assessment' : 'Lab record'} PDF evaluated & downloaded successfully!`, "success");
             } catch (err) {
                 showToast("Error during PDF download: " + err.message);
             } finally {
