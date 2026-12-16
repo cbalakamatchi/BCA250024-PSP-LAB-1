@@ -107,6 +107,8 @@
 
         .ide-editor-textarea { width: 100%; height: 260px; padding: 12px 14px; font-family: 'JetBrains Mono', Courier, monospace; font-size: 13px; line-height: 1.5; tab-size: 4; border: none; resize: vertical; outline: none; }
         .ide-statusbar { padding: 5px 12px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.25); color: #94a3b8; border-top: 1px solid rgba(255,255,255,0.06); }
+        .test-no-copy, .test-no-copy :not(textarea):not(input) { user-select: none !important; -webkit-user-select: none !important; }
+        .ide-readonly .ide-editor-textarea { background: #141a24 !important; border-left: 4px solid #ef4444 !important; cursor: default !important; }
 
         #appToast {
             position: fixed;
@@ -726,11 +728,16 @@
 
                     <div style="padding: 7px 14px; background: rgba(37,99,235,0.15); border-bottom: 1px solid rgba(37,99,235,0.3); font-size: 11.5px; color: #93c5fd; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
                         <span><i class="fa-solid fa-circle-question"></i> <strong>Target Problem:</strong> <span id="ideProblemPrompt">Select an experiment</span></span>
-                        <span style="font-size: 10.5px; opacity: 0.8;"><i class="fa-solid fa-lock"></i> Strict Mode: Typing Required &bull; Paste Disabled</span>
+                        <span id="ideModeNotice" style="font-size: 10.5px; opacity: 0.8;"><i class="fa-solid fa-lock"></i> Strict Mode: Typing Required &bull; Paste Disabled</span>
                     </div>
 
                     <div id="compilerHintBar" style="padding: 6px 14px; background: rgba(16,185,129,0.12); border-bottom: 1px solid rgba(16,185,129,0.25); font-size: 11px; color: #a7f3d0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
                         <span><i class="fa-solid fa-lightbulb" style="color: #fbbf24;"></i> <strong id="compilerHintTitle">Working Compiler: C (GCC 13.2)</strong> — <span id="compilerHintText">Use #include &lt;stdio.h&gt;, int main(), scanf()/printf().</span></span>
+                    </div>
+
+                    <div id="testReadOnlyNotice" class="hidden" style="padding: 8px 14px; background: #7f1d1d; color: #fecaca; border-bottom: 1px solid #ef4444; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                        <span><i class="fa-solid fa-eye"></i> <span id="testReadOnlyReasonText">Read-Only Mode Active: Editing is locked.</span></span>
+                        <span class="badge badge-red" style="font-size: 10px;">READABLE ONLY</span>
                     </div>
 
                     <div style="position: relative;">
@@ -769,10 +776,10 @@
                     </div>
 
                     <div class="flex justify-between items-center" style="padding: 10px 14px; background: rgba(0,0,0,0.2); border-top: 1px solid rgba(255,255,255,0.06);">
-                        <button type="button" onclick="clearEditor()" class="btn btn-secondary" style="background: rgba(255,255,255,0.1); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.15); font-size: 11px; padding: 6px 11px;">
+                        <button id="clearEditorBtn" type="button" onclick="clearEditor()" class="btn btn-secondary" style="background: rgba(255,255,255,0.1); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.15); font-size: 11px; padding: 6px 11px;">
                             <i class="fa-solid fa-eraser"></i> Clear Editor
                         </button>
-                        <button type="button" onclick="saveActiveRecord()" class="btn btn-primary" style="background: #3b82f6; font-size: 12px; padding: 7px 16px;">
+                        <button id="saveRecordBtn" type="button" onclick="saveActiveRecord()" class="btn btn-primary" style="background: #3b82f6; font-size: 12px; padding: 7px 16px;">
                             <i class="fa-solid fa-circle-check"></i> Save to Lab Record
                         </button>
                     </div>
@@ -833,8 +840,14 @@
             showToast(msg || "Security Violation: Copy/Paste is disabled. You must type your code manually.", 'error');
         }
 
-        // ==================== ANTI-CHEAT SYSTEM: BLOCK COPY / PASTE ====================
+        // ==================== ANTI-CHEAT SYSTEM: BLOCK COPY / PASTE & WINDOW SWITCH ====================
         const editorArea = document.getElementById("codeEditorArea");
+        const stdinArea = document.getElementById("stdinInputBox");
+
+        function isStudentTestActiveWorkspace() {
+            const mainEl = document.getElementById("studentMainContent");
+            return Boolean(isTestMode && student && mainEl && !mainEl.classList.contains("hidden"));
+        }
 
         ['paste', 'copy', 'cut', 'drag', 'drop'].forEach(eventType => {
             editorArea.addEventListener(eventType, function(e) {
@@ -842,6 +855,21 @@
                 triggerSecurityToast("Security Violation: " + eventType.toUpperCase() + " is disabled. Type your code!");
                 return false;
             });
+        });
+
+        [editorArea, stdinArea].forEach(el => {
+            el.addEventListener('beforeinput', function(e) {
+                if (isStudentTestActiveWorkspace() && (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop' || e.inputType === 'insertFromYank')) {
+                    e.preventDefault();
+                    triggerSecurityToast("Security Violation: Paste action is completely disabled in the test!");
+                }
+            });
+        });
+
+        editorArea.addEventListener('input', function() {
+            if (isStudentTestActiveWorkspace() && !testLocked && typeof saveCurrentTestDraft === 'function') {
+                saveCurrentTestDraft();
+            }
         });
 
         editorArea.addEventListener('contextmenu', function(e) {
@@ -866,12 +894,70 @@
             }
 
             if (e.key === 'Tab') {
+                if (testLocked) {
+                    e.preventDefault();
+                    return false;
+                }
                 e.preventDefault();
                 const start = this.selectionStart;
                 const end = this.selectionEnd;
                 this.value = this.value.substring(0, start) + "    " + this.value.substring(end);
                 this.selectionStart = this.selectionEnd = start + 4;
+                if (isStudentTestActiveWorkspace() && typeof saveCurrentTestDraft === 'function') {
+                    saveCurrentTestDraft();
+                }
                 updateCursorPos();
+            }
+        });
+
+        // Full-page anti-copy/paste enforcement during Scheduled Test Mode
+        ['copy', 'cut', 'paste', 'dragstart', 'drop', 'contextmenu'].forEach(evtName => {
+            document.addEventListener(evtName, function(e) {
+                if (!isStudentTestActiveWorkspace()) return;
+                e.preventDefault();
+                e.stopPropagation();
+                triggerSecurityToast(`Test Security: ${evtName.toUpperCase()} is disabled across the entire test page.`);
+                return false;
+            }, true);
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (!isStudentTestActiveWorkspace()) return;
+            const isCtrlOrCmd = e.ctrlKey || e.metaKey;
+            const key = (e.key || '').toLowerCase();
+            if ((isCtrlOrCmd && (key === 'c' || key === 'v' || key === 'x' || key === 'insert')) || (e.shiftKey && key === 'insert')) {
+                e.preventDefault();
+                e.stopPropagation();
+                triggerSecurityToast("Test Security: Copy/Paste shortcuts are disabled on the test page.");
+                return false;
+            }
+        }, true);
+
+        // Lock editor to Read-Only mode if student switches windows/tabs or closes the current window
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden && isStudentTestActiveWorkspace() && !testLocked) {
+                lockTestEditorReadOnly("Tab or window switch detected! Editor switched to Read-Only mode.", { countViolation: true });
+            }
+        });
+
+        window.addEventListener('blur', function() {
+            if (!isStudentTestActiveWorkspace() || testLocked) return;
+            setTimeout(() => {
+                if (isStudentTestActiveWorkspace() && !testLocked && (document.hidden || !document.hasFocus())) {
+                    lockTestEditorReadOnly("Window focus lost (moved to another window)! Editor switched to Read-Only mode.", { countViolation: true });
+                }
+            }, 80);
+        });
+
+        window.addEventListener('beforeunload', function() {
+            if (isStudentTestActiveWorkspace() && typeof saveCurrentTestDraft === 'function') {
+                saveCurrentTestDraft();
+            }
+        });
+
+        window.addEventListener('pagehide', function() {
+            if (isStudentTestActiveWorkspace()) {
+                lockTestEditorReadOnly("Test window was closed or navigated away! Editor locked to Read-Only mode.", { countViolation: true, silent: true });
             }
         });
 
@@ -1542,9 +1628,8 @@
             isLocalPreviewMode = false;
             isTestMode = false;
             if (testTimerInterval) { clearInterval(testTimerInterval); testTimerInterval = null; }
-            testLocked = false;
-            document.getElementById('codeEditorArea').disabled = false;
-            document.getElementById('runCodeBtn').disabled = false;
+            unlockTestEditorWritable();
+            document.getElementById('studentMainContent').classList.remove('test-no-copy');
             document.getElementById('studentPortalView').classList.add('hidden');
             document.getElementById('adminPortalView').classList.remove('hidden');
             renderCourseDropdown();
@@ -2257,9 +2342,108 @@
             };
         }
 
+        function getTestLockStorageKey(courseCode, testId, regNo) {
+            return `hits_test_locked_${courseCode}_${testId || 'TEST'}_${regNo}`;
+        }
+
+        function getTestDraftStorageKey(courseCode, testId, regNo) {
+            return `hits_test_drafts_${courseCode}_${testId || 'TEST'}_${regNo}`;
+        }
+
+        function saveCurrentTestDraft() {
+            if (!isTestMode || !student) return;
+            const c = getActiveCourse();
+            const tc = c.testConfig || {};
+            const p = getStudentPrograms()[activeIdx];
+            if (!p) return;
+            const key = getTestDraftStorageKey(c.code, tc.testId, student.regNo);
+            let drafts = {};
+            try { drafts = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { drafts = {}; }
+            drafts[p.title] = document.getElementById('codeEditorArea').value;
+            localStorage.setItem(key, JSON.stringify(drafts));
+        }
+
+        function lockTestEditorReadOnly(reason, opts = {}) {
+            const wasAlreadyLocked = testLocked;
+            const lockReason = reason || "Security Lock: Editor switched to Read-Only mode.";
+            saveCurrentTestDraft();
+            testLocked = true;
+
+            if (isTestMode && student && opts.persist !== false) {
+                const c = getActiveCourse();
+                const tc = c.testConfig || {};
+                const lockKey = getTestLockStorageKey(c.code, tc.testId, student.regNo);
+                if (!localStorage.getItem(lockKey)) {
+                    localStorage.setItem(lockKey, JSON.stringify({
+                        locked: true,
+                        reason: lockReason,
+                        lockedAt: new Date().toISOString()
+                    }));
+                }
+            }
+
+            if (!wasAlreadyLocked && opts.countViolation && typeof recordViolationForActiveProgram === 'function') {
+                recordViolationForActiveProgram();
+            }
+
+            const codeEl = document.getElementById('codeEditorArea');
+            const stdinEl = document.getElementById('stdinInputBox');
+            const runBtn = document.getElementById('runCodeBtn');
+            const clearBtn = document.getElementById('clearEditorBtn');
+            const saveBtn = document.getElementById('saveRecordBtn');
+            const langSel = document.getElementById('codeLangSelect');
+            const ideBox = document.getElementById('ideContainer');
+            const noticeEl = document.getElementById('testReadOnlyNotice');
+            const reasonEl = document.getElementById('testReadOnlyReasonText');
+            const modeEl = document.getElementById('ideModeNotice');
+            const statusEl = document.getElementById('ideStatusLeft');
+            const timerBadge = document.getElementById('testTimerBadge');
+
+            if (codeEl) { codeEl.disabled = false; codeEl.readOnly = true; }
+            if (stdinEl) { stdinEl.disabled = false; stdinEl.readOnly = true; }
+            if (runBtn) runBtn.disabled = true;
+            if (clearBtn) clearBtn.disabled = true;
+            if (saveBtn) saveBtn.disabled = true;
+            if (langSel) langSel.disabled = true;
+            if (ideBox) ideBox.classList.add('ide-readonly');
+            if (noticeEl) noticeEl.classList.remove('hidden');
+            if (reasonEl) reasonEl.textContent = lockReason;
+            if (modeEl) modeEl.innerHTML = `<i class="fa-solid fa-eye"></i> Read-Only Mode &bull; Writing Disabled`;
+            if (statusEl) statusEl.innerHTML = `<i class="fa-solid fa-lock"></i> Read-Only Mode`;
+            if (timerBadge) timerBadge.style.background = '#dc2626';
+
+            if (!wasAlreadyLocked && !opts.silent) {
+                showToast(lockReason, "error");
+            }
+        }
+
+        function unlockTestEditorWritable() {
+            testLocked = false;
+            const codeEl = document.getElementById('codeEditorArea');
+            const stdinEl = document.getElementById('stdinInputBox');
+            const runBtn = document.getElementById('runCodeBtn');
+            const clearBtn = document.getElementById('clearEditorBtn');
+            const saveBtn = document.getElementById('saveRecordBtn');
+            const langSel = document.getElementById('codeLangSelect');
+            const ideBox = document.getElementById('ideContainer');
+            const noticeEl = document.getElementById('testReadOnlyNotice');
+            const modeEl = document.getElementById('ideModeNotice');
+            const statusEl = document.getElementById('ideStatusLeft');
+
+            if (codeEl) { codeEl.disabled = false; codeEl.readOnly = false; }
+            if (stdinEl) { stdinEl.disabled = false; stdinEl.readOnly = false; }
+            if (runBtn) runBtn.disabled = false;
+            if (clearBtn) clearBtn.disabled = false;
+            if (saveBtn) saveBtn.disabled = false;
+            if (langSel) langSel.disabled = false;
+            if (ideBox) ideBox.classList.remove('ide-readonly');
+            if (noticeEl) noticeEl.classList.add('hidden');
+            if (modeEl) modeEl.innerHTML = `<i class="fa-solid fa-lock"></i> Strict Mode: Typing Required &bull; Paste Disabled`;
+            if (statusEl) statusEl.innerHTML = `<i class="fa-solid fa-terminal"></i> Ready`;
+        }
+
         function startTestCountdownTimer(durationMins, courseCode, testId, regNo) {
             if (testTimerInterval) clearInterval(testTimerInterval);
-            testLocked = false;
             const totalMs = Math.max(10, Number(durationMins || 60)) * 60 * 1000;
             const endKey = `hits_test_endtime_${courseCode}_${testId || 'TEST'}_${regNo}`;
             let endTimeMs = Number(localStorage.getItem(endKey) || 0);
@@ -2282,10 +2466,7 @@
                 if (remaining <= 0) {
                     clearInterval(testTimerInterval);
                     testTimerInterval = null;
-                    testLocked = true;
-                    document.getElementById('codeEditorArea').disabled = true;
-                    document.getElementById('runCodeBtn').disabled = true;
-                    showToast("Test duration ended! Editor locked. Your saved answers are recorded.", "info");
+                    lockTestEditorReadOnly("Test duration ended! Editor is now in Read-Only mode.", { countViolation: false });
                 }
             };
             tick();
@@ -2368,6 +2549,7 @@
                 document.getElementById('testBannerAssignmentInfo').textContent = `${assigned.programs.length} Random Assessment Questions Assigned • Register Number Verified`;
                 document.getElementById('stExercisePanelTitle').textContent = `Test Questions (${assigned.programs.length})`;
                 document.getElementById('downloadPdfBtn').classList.add('hidden');
+                document.getElementById('studentMainContent').classList.add('test-no-copy');
                 startTestCountdownTimer(tc.durationMinutes || 60, c.code, tc.testId, resolvedRegNo);
             } else {
                 const isValidPrefix = /^[0-9]{2}[A-Za-z]{2}/.test(resolvedRegNo.substring(0, 4));
@@ -2378,6 +2560,7 @@
                 }
                 document.getElementById('testModeBanner').classList.add('hidden');
                 document.getElementById('stExercisePanelTitle').textContent = 'Assigned Experiments';
+                document.getElementById('studentMainContent').classList.remove('test-no-copy');
                 const dlBtn = document.getElementById('downloadPdfBtn');
                 dlBtn.classList.remove('hidden');
                 dlBtn.innerHTML = `<i class="fa-solid fa-file-arrow-down"></i> Download PDF`;
@@ -2409,6 +2592,18 @@
             const progs = getStudentPrograms();
             if (progs.length > 0) {
                 selectStudentExercise(0);
+            }
+
+            if (isTestMode) {
+                const tc = c.testConfig || {};
+                const lockData = JSON.parse(localStorage.getItem(getTestLockStorageKey(c.code, tc.testId, student.regNo)) || 'null');
+                if (lockData && lockData.locked) {
+                    lockTestEditorReadOnly(lockData.reason || "Test window was previously switched or closed. Editor is in Read-Only mode.", { persist: false, countViolation: false });
+                } else if (!testLocked) {
+                    unlockTestEditorWritable();
+                }
+            } else {
+                unlockTestEditorWritable();
             }
         }
 
@@ -2542,24 +2737,46 @@
                 currentPassed = true;
                 lastOutput = saved.output;
             } else {
-                document.getElementById('codeEditorArea').value = "";
+                let draftCode = "";
+                if (isTestMode && student) {
+                    const c = getActiveCourse();
+                    const tc = c.testConfig || {};
+                    try {
+                        const drafts = JSON.parse(localStorage.getItem(getTestDraftStorageKey(c.code, tc.testId, student.regNo)) || '{}') || {};
+                        draftCode = drafts[p.title] || "";
+                    } catch (e) { draftCode = ""; }
+                }
+                document.getElementById('codeEditorArea').value = draftCode;
                 document.getElementById('terminalConsole').textContent = `Problem: ${p.title}\nCompiler Auto-Selected: ${(IDE_ENVIRONMENTS[assignedLang]?.label || assignedLang)}\n\n1. Type your code in the editor above.\n2. Click "Run Code" to test against all Public & Private test cases.`;
                 document.getElementById('compilerStatusPill').textContent = "NOT EVALUATED";
                 document.getElementById('compilerStatusPill').style.color = "#94a3b8";
                 currentPassed = false;
                 lastOutput = "";
             }
+            if (testLocked) {
+                document.getElementById('codeEditorArea').readOnly = true;
+                document.getElementById('stdinInputBox').readOnly = true;
+            }
             updateCursorPos();
         }
 
         function switchProgramLang() {
+            if (testLocked) {
+                showToast("Editor is locked in Read-Only mode.");
+                return;
+            }
             const sel = document.getElementById('codeLangSelect').value;
             const p = getStudentPrograms()[activeIdx];
             applyLanguageInterface(sel, p ? p.lang : sel);
         }
 
         function clearEditor() {
+            if (testLocked) {
+                showToast("Editor is locked in Read-Only mode.");
+                return;
+            }
             document.getElementById('codeEditorArea').value = "";
+            if (isTestMode) saveCurrentTestDraft();
             document.getElementById('terminalConsole').textContent = "Editor cleared.";
             document.getElementById('compilerStatusPill').textContent = "NOT EVALUATED";
             document.getElementById('compilerStatusPill').style.color = "#94a3b8";
@@ -2749,7 +2966,7 @@
 
         async function executeStudentCode() {
             if (testLocked) {
-                showToast("Scheduled test time has expired. Editor is locked.");
+                showToast("Editor is locked in Read-Only mode. Writing and execution are disabled.");
                 return;
             }
             const code = document.getElementById('codeEditorArea').value.trim();
@@ -3214,6 +3431,10 @@
         }
 
         async function saveActiveRecord() {
+            if (testLocked) {
+                showToast("Editor is locked in Read-Only mode. Saving is disabled.");
+                return;
+            }
             if (!currentPassed) {
                 showToast("Please click 'Run Code' and pass all tests before saving!");
                 return;
